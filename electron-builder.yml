@@ -1,0 +1,75 @@
+appId: com.neo.launcher
+productName: Neo Launcher
+directories:
+  output: release
+  buildResources: build
+files:
+  - electron/**/*
+  - dist/**/*
+  - build/icon.png
+  - package.json
+  # интерфейс уже собран в dist, эти пакеты в приложение не нужны
+  - "!node_modules/three/**"
+  - "!node_modules/react/**"
+  - "!node_modules/react-dom/**"
+  - "!node_modules/lucide-react/**"
+  - "!node_modules/clsx/**"
+  - "!node_modules/tailwind-merge/**"
+win:
+  icon: build/icon.png
+  # только установщик; portable — это ZIP из release/win-unpacked (scripts/pack-portable.cjs)
+  target:
+    - nsis
+nsis:
+  oneClick: false
+  # установка в Program Files для всех пользователей: песочница Chromium там работает без
+  # дополнительных прав (в %LOCALAPPDATA%\Programs сеть установленной копии ломалась).
+  # Заодно установщик сам удаляет старую копию «только для меня», чтобы ярлыки не вели в неё.
+  perMachine: true
+  allowToChangeInstallationDirectory: true
+  # права для песочницы Chromium на папку программы (иначе в установленной версии не работает сеть)
+  include: build/installer.nsh
+linux:
+  icon: build/icon.png
+  category: Game
+  maintainer: Neo Launcher
+  syncDesktopName: true
+  synopsis: Minecraft launcher
+  target:
+    - AppImage
+    - deb
+mac:
+  icon: build/icon.png
+  category: public.app-category.games
+  # без платного сертификата Apple: ad-hoc подпись (без неё приложение не запустится на Mac с M1–M4)
+  identity: "-"
+  hardenedRuntime: false
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+dmg:
+  artifactName: Neo-Launcher-${version}-mac-${arch}.${ext}
+appImage:
+  artifactName: Neo-Launcher-${version}-linux-${arch}.${ext}
+deb:
+  artifactName: Neo-Launcher-${version}-linux-${arch}.${ext}
+  # стандартный список electron-builder + звук и GBM (нужны Electron), OpenGL (нужен игре)
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+    - libasound2t64 | libasound2
+    - libgbm1
+    - libgl1
+  # xrandr нужен старым версиям Minecraft (LWJGL 2) для списка режимов экрана
+  recommends:
+    - libappindicator3-1
+    - x11-xserver-utils

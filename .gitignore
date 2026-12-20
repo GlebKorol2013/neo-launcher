@@ -1,0 +1,29 @@
+# Зависимости и результаты сборки
+node_modules/
+dist/
+release/
+*.tsbuildinfo
+
+# Логи и временные файлы
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+*.tmp
+*.part
+
+# Системные и редакторы
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Локальные переменные окружения
+.env
+.env.*
+
+# ключ CurseForge, создаётся при сборке (scripts/cf-key.cjs)
+electron/core/cf-key.cjs
+# отпечаток сборки, создаётся при сборке (scripts/build-info.cjs)
+electron/build-info.json

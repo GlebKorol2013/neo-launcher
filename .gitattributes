@@ -1,0 +1,16 @@
+# Автоопределение текстовых файлов, в репозитории — LF
+* text=auto eol=lf
+
+# Скрипты Windows и NSIS — CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.nsh text eol=crlf
+
+# Shell — всегда LF
+*.sh text eol=lf
+
+# Бинарные файлы
+*.png binary
+*.ico binary
+*.jpg binary
+*.jpeg binary
