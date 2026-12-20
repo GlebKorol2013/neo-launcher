@@ -1,0 +1,516 @@
+@import "tailwindcss";
+
+/* Tiny5 (SIL OFL 1.1, см. src/assets/fonts/OFL.txt) — пиксельный шрифт с кириллицей, встроен в бандл.
+   Сетка 5 px: чётче всего на размерах 10 / 15 / 20 / 30 px. */
+@font-face {
+  font-family: "Tiny5";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("./assets/fonts/tiny5-cyrillic-400-normal.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Tiny5";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("./assets/fonts/tiny5-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Tiny5";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("./assets/fonts/tiny5-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-pixel: "Tiny5", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-neo-bg: #1a1c1e;
+  --color-neo-bar: #161719;
+  --color-neo-side: #232427;
+  --color-neo-panel: #242528;
+  --color-neo-raised: #2f3033;
+  --color-neo-line: #3c3e42;
+  --color-neo-accent: #34f0b0;
+  --color-neo-cyan: #22d3ee;
+  --color-neo-violet: #8b5cf6;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #1a1c1e;
+  color: #e2e8f0;
+  font-family: var(--font-sans);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* 2.0: острые пиксельные углы по всему интерфейсу */
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
+}
+
+input,
+textarea,
+.selectable {
+  user-select: text;
+}
+
+.drag {
+  -webkit-app-region: drag;
+}
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.font-pixel,
+.pxb,
+.pxtab,
+.strip {
+  font-family: var(--font-pixel);
+  font-weight: 400 !important;
+  font-synthesis: none;
+  letter-spacing: 0.02em;
+}
+
+/* квадратные скроллбары */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #4c4e52 transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #4c4e52;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a4360;
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+
+.bg-neo-glow {
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(52, 240, 176, 0.06), transparent 60%),
+    radial-gradient(700px 500px at 0% 110%, rgba(139, 92, 246, 0.08), transparent 60%),
+    #1a1c1e;
+}
+
+.text-gradient {
+  background: linear-gradient(90deg, #34f0b0, #22d3ee);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---------- пиксельные кнопки ---------- */
+.pxb {
+  position: relative;
+  border: 2px solid #0f1012;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.28),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.38);
+  transition:
+    filter 0.12s,
+    transform 0.05s;
+}
+.pxb:hover {
+  filter: brightness(1.12);
+}
+.pxb:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 2px 2px 0 rgba(0, 0, 0, 0.38),
+    inset -2px -2px 0 rgba(255, 255, 255, 0.14);
+}
+.pxb-primary {
+  background: linear-gradient(180deg, #4dfbc0 0%, #34f0b0 45%, #22d3ee 100%);
+  color: #04130e;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.pxb-primary:not(:disabled) {
+  filter: drop-shadow(0 0 10px rgba(52, 240, 176, 0.35));
+}
+.pxb-primary:not(:disabled):hover {
+  filter: drop-shadow(0 0 14px rgba(52, 240, 176, 0.55)) brightness(1.08);
+}
+.pxb-violet {
+  background: linear-gradient(180deg, #a07bff, #8b5cf6 55%, #6d3fe0);
+  color: #fff;
+}
+.pxb-soft {
+  background: #46484c;
+  color: #e2e8f0;
+}
+.pxb-danger {
+  background: linear-gradient(180deg, #f0435a, #d42a43);
+  color: #fff;
+}
+.pxb-warn {
+  background: linear-gradient(180deg, #fb8a3c, #ea6a12);
+  color: #1b0b00;
+}
+.pxb-ghost {
+  border-color: transparent;
+  box-shadow: none;
+  background: transparent;
+  color: #cbd5e1;
+}
+.pxb-ghost:hover {
+  background: #343539;
+  border-color: #0f1012;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.1),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.3);
+}
+
+/* большая кнопка «Играть» */
+.pxb-play {
+  border-width: 3px;
+  box-shadow:
+    inset 3px 3px 0 rgba(255, 255, 255, 0.4),
+    inset -3px -3px 0 rgba(0, 0, 0, 0.35);
+}
+.pxb-play:active {
+  box-shadow:
+    inset 3px 3px 0 rgba(0, 0, 0, 0.35),
+    inset -3px -3px 0 rgba(255, 255, 255, 0.15);
+}
+
+/* ---------- пиксельные табы ---------- */
+.pxtab {
+  text-transform: uppercase;
+  background: #27282c;
+  border: 2px solid #0f1012;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.07),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.35);
+  color: #94a3b8;
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+.pxtab:hover {
+  color: #e2e8f0;
+  background: #313236;
+}
+.pxtab[data-active="true"] {
+  background: #3e4044;
+  color: #fff;
+  box-shadow:
+    inset 0 3px 0 #34f0b0,
+    inset 2px 0 0 rgba(255, 255, 255, 0.1),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* полоса-заголовок секции */
+.strip {
+  text-transform: uppercase;
+  background: #2c2d31;
+  border-bottom: 2px solid #0f1012;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* панель с пиксельной рамкой */
+.panel {
+  background: #242528;
+  border: 2px solid #0f1012;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.04),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* пунктирная кнопка «Добавить» */
+.dashed {
+  background-image:
+    linear-gradient(90deg, #3a4360 50%, transparent 50%), linear-gradient(90deg, #3a4360 50%, transparent 50%),
+    linear-gradient(0deg, #3a4360 50%, transparent 50%), linear-gradient(0deg, #3a4360 50%, transparent 50%);
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  background-size:
+    8px 2px,
+    8px 2px,
+    2px 8px,
+    2px 8px;
+  background-position:
+    0 0,
+    0 100%,
+    0 0,
+    100% 0;
+  background-color: rgba(36, 37, 40, 0.6);
+}
+.dashed:hover {
+  background-color: rgba(52, 240, 176, 0.06);
+}
+
+/* сегментированный прогресс */
+.px-progress {
+  background: #151618;
+  border: 2px solid #0f1012;
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.4);
+}
+.px-progress > .fill {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 6px, rgba(4, 19, 14, 0.45) 6px 8px),
+    linear-gradient(180deg, #4dfbc0, #22d3ee);
+}
+
+/* пиксельный ползунок */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px;
+  background: #151618;
+  border: 2px solid #0f1012;
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.4);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 20px;
+  margin-top: -8px;
+  background: linear-gradient(180deg, #4dfbc0, #22d3ee);
+  border: 2px solid #0f1012;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.4),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.3);
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+.shimmer {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pop {
+  animation: pop 0.16s steps(4) both;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.fade {
+  animation: fade 0.2s ease-out both;
+}
+
+input[type="color"] {
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+input[type="color"]::-webkit-color-swatch {
+  border: 2px solid #0f1012;
+}
+select {
+  color-scheme: dark;
+}
+
+/* идентификаторы версий (1.20.1-forge-47.3.0) не переворачиваются в RTL */
+.vid {
+  unicode-bidi: plaintext;
+}
+
+/* описание проекта Modrinth (окно мода / шейдера) */
+.md {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #cbd5e1;
+  overflow-wrap: anywhere;
+}
+.md > :first-child {
+  margin-top: 0;
+}
+.md h1,
+.md h2,
+.md h3,
+.md h4 {
+  margin: 1.2em 0 0.5em;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #fff;
+}
+.md h1 {
+  font-size: 20px;
+}
+.md h2 {
+  font-size: 17px;
+}
+.md h3,
+.md h4 {
+  font-size: 14.5px;
+}
+.md p {
+  margin: 0.6em 0;
+}
+.md a {
+  color: #34f0b0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.md ul,
+.md ol {
+  margin: 0.6em 0;
+  padding-inline-start: 1.4em;
+}
+.md ul {
+  list-style: square;
+}
+.md ol {
+  list-style: decimal;
+}
+.md li {
+  margin: 0.25em 0;
+}
+.md li::marker {
+  color: #34f0b0;
+}
+.md img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+  vertical-align: middle;
+}
+.md hr {
+  margin: 1.2em 0;
+  border: 0;
+  border-top: 2px solid #3c3e42;
+}
+.md blockquote {
+  margin: 0.8em 0;
+  padding: 0.4em 0.9em;
+  border-inline-start: 3px solid #8b5cf6;
+  background: rgba(139, 92, 246, 0.08);
+  color: #cbd5e1;
+}
+.md code {
+  padding: 0.1em 0.35em;
+  background: #151618;
+  border: 1px solid #404246;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+}
+.md pre {
+  margin: 0.8em 0;
+  padding: 0.7em 0.9em;
+  overflow-x: auto;
+  background: #151618;
+  border: 2px solid #0f1012;
+}
+.md pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.md table {
+  margin: 0.8em 0;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.md th,
+.md td {
+  padding: 0.35em 0.7em;
+  border: 1px solid #3c3e42;
+}
+.md th {
+  background: #2f3033;
+  color: #fff;
+}
+.md details {
+  margin: 0.6em 0;
+  padding: 0.4em 0.8em;
+  border: 2px solid #3c3e42;
+}
+.md summary {
+  cursor: pointer;
+  color: #fff;
+}
+.md [align="center"],
+.md center {
+  text-align: center;
+}
+
+/* описание изменений в окне обновления: разделы «Добавлено / Изменено / Исправлено» */
+.upd-notes h1,
+.upd-notes h2,
+.upd-notes h3,
+.upd-notes h4 {
+  margin: 1em 0 0.4em;
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #fff;
+}
+.upd-notes p {
+  margin: 0.35em 0;
+}
+
+/* ИИ-помощник: эллэй парит */
+@keyframes allayfloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
