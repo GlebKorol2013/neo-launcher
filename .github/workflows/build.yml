@@ -1,0 +1,91 @@
+# Сборка Neo Launcher для Windows, Linux и macOS на серверах GitHub.
+# Запуск: отправить тег версии (git tag v2.0.0 && git push origin v2.0.0)
+# или вручную: вкладка Actions → Build → Run workflow.
+# Готовые файлы появляются в Releases (для тега) и в Artifacts запуска.
+name: Build
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            args: --win nsis --x64
+          - name: Linux
+            os: ubuntu-latest
+            args: --linux AppImage deb --x64
+          - name: macOS
+            os: macos-latest
+            args: --mac
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
+      - name: CurseForge key
+        shell: bash
+        env:
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+          # адрес сервера ИИ-помощника (worker/): Settings → Secrets and variables → Actions → Variables
+          NEO_AI_URL: ${{ vars.NEO_AI_URL }}
+        run: node scripts/cf-key.cjs
+
+      - name: Package
+        shell: bash
+        run: npx electron-builder ${{ matrix.args }} --publish never -c.extraMetadata.homepage=${{ github.server_url }}/${{ github.repository }}
+
+      - name: Portable
+        shell: bash
+        run: node scripts/pack-portable.cjs
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Neo-Launcher-${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            release/*.exe
+            release/*.AppImage
+            release/*.deb
+            release/*.dmg
+            release/*.zip
+            release/*.tar.gz
+
+  release:
+    name: Release
+    needs: build
+    # выкладываем то, что собралось, даже если одна из систем упала
+    if: always() && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: out
+          merge-multiple: true
+      - run: ls -la out
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Neo Launcher ${{ github.ref_name }}
+          # тег с дефисом (v2.1.0-beta.1) — бета: релиз помечается как Pre-release,
+          # обычные копии лаунчера его не предлагают, а «последним» на GitHub остаётся стабильный релиз
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: out/*
+          fail_on_unmatched_files: true

@@ -1,0 +1,48 @@
+{
+  "name": "neo-launcher",
+  "private": true,
+  "version": "2.1.0-beta.2",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/gen-worker-prompt.cjs && vite build",
+    "preview": "vite preview",
+    "start": "electron .",
+    "app": "node scripts/gen-worker-prompt.cjs && vite build && electron .",
+    "dist": "vite build && node scripts/cf-key.cjs && electron-builder",
+    "check": "tsc --noEmit",
+    "dist:win": "npm run build && node scripts/cf-key.cjs && electron-builder --win nsis && node scripts/pack-portable.cjs",
+    "dist:linux": "npm run build && node scripts/cf-key.cjs && electron-builder --linux AppImage deb && node scripts/pack-portable.cjs",
+    "dist:mac": "npm run build && node scripts/cf-key.cjs && electron-builder --mac",
+    "dist:dir": "npm run build && node scripts/cf-key.cjs && electron-builder --win --dir"
+  },
+  "dependencies": {
+    "adm-zip": "^0.6.1",
+    "clsx": "2.1.1",
+    "dompurify": "^3.5.1",
+    "lucide-react": "^1.70.0",
+    "marked": "^16.4.2",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "tailwind-merge": "3.4.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.1.17",
+    "@types/node": "22.19.17",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "5.1.1",
+    "electron": "^41.7.1",
+    "electron-builder": "^26.18.0",
+    "tailwindcss": "4.1.17",
+    "typescript": "5.9.3",
+    "vite": "7.3.2",
+    "vite-plugin-singlefile": "2.3.0"
+  },
+  "main": "electron/main.cjs",
+  "description": "Neo Launcher - Minecraft launcher",
+  "desktopName": "neo-launcher.desktop",
+  "author": "Neo"
+}
