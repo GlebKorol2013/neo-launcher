@@ -10,6 +10,26 @@ const store = require('./store.cjs');
 const API = 'https://api.modrinth.com/v2';
 // Файлы проектов Modrinth раздаются только с доменов modrinth.com (cdn.modrinth.com и т.п.)
 const MODRINTH_FILE_HOSTS = ['modrinth.com'];
+const AI = require('./assistant.cjs');
+
+/** скачивание файла Modrinth: прямой CDN, при недоступности — то же самое через зеркало нашего сервера.
+ *  Подмена исключена: ссылка берётся только из ответов api.modrinth.com, SHA-1 сверяется при записи. */
+async function dlFile(file, dest, extra = {}) {
+  const opts = { sha1: file.hashes.sha1, size: file.size, allowedHosts: MODRINTH_FILE_HOSTS, ...extra };
+  try {
+    return await U.download(file.url, dest, opts);
+  } catch (e) {
+    const base = AI.serverUrl();
+    if (e.fatal || !base) throw e;
+    let again = null;
+    try {
+      return await U.download(`${base}/v1/cdn?u=${encodeURIComponent(file.url)}`, dest, { ...opts, allowedHosts: undefined });
+    } catch (e2) {
+      again = e2;
+    }
+    throw again || e;
+  }
+}
 const SHADER_MAX_SIZE = 512 * 1024 * 1024;
 
 /** Имя файла без путей и опасных символов */
@@ -92,10 +112,7 @@ async function installOne(projectId, ctx, done, depth = 0, onProgress, fileVersi
   const file = pickFile(ver, ['.jar']);
   if (!file) throw U.err('err.mods.noFile');
   const name = cleanFileName(file.filename, projectId + '.jar');
-  await U.download(file.url, path.join(ctx.modsDir, name), {
-    sha1: file.hashes.sha1,
-    size: file.size,
-    allowedHosts: MODRINTH_FILE_HOSTS,
+  await dlFile(file, path.join(ctx.modsDir, name), {
     onProgress: depth === 0 && onProgress ? (a, b) => onProgress(b ? a / b : 0) : undefined,
   });
   // обязательные зависимости качаются параллельно
@@ -219,10 +236,7 @@ async function installShader({ versionId, projectId, fileVersionId }, emit = () 
   if (path.dirname(path.resolve(dest)) !== path.resolve(shaderDir)) throw U.err('err.badFileName');
 
   report('download', 0);
-  await U.download(file.url, dest, {
-    sha1: file.hashes.sha1,
-    size: file.size,
-    allowedHosts: MODRINTH_FILE_HOSTS,
+  await dlFile(file, dest, {
     maxSize: SHADER_MAX_SIZE,
     onProgress: (a, b) => report('download', b ? Math.min(0.99, a / b) : 0),
     validate: async (tmp) => {
@@ -363,7 +377,7 @@ async function updateMods({ versionId, items }, onProgress = () => {}) {
       if (!file) throw U.err('err.mods.noFile');
       const disabled = old.endsWith('.disabled');
       const name = cleanFileName(file.filename, ver.project_id + '.jar') + (disabled ? '.disabled' : '');
-      await U.download(file.url, path.join(ctx.modsDir, name), { sha1: file.hashes.sha1, size: file.size, allowedHosts: MODRINTH_FILE_HOSTS });
+      await dlFile(file, path.join(ctx.modsDir, name), {});
       if (name !== old) await fs.promises.rm(path.join(ctx.modsDir, old), { force: true });
       done.push({ from: old, to: name });
     } catch (e) {

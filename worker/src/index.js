@@ -700,6 +700,27 @@ export default {
         return fail(500, 'server', 'Server error, try again later.');
       }
     }
+    if (url.pathname === '/v1/cdn' && request.method === 'GET') {
+      // Зеркало файлов Modrinth: у части провайдеров (особенно в России) cdn.modrinth.com недоступен.
+      // Только разрешённые домены Modrinth, трафик стримится насквозь, ничего не хранится и не кэшируется:
+      // лаунчер всё равно сверяет SHA-1 файла, поэтому подменить что-то через зеркало невозможно.
+      const u = url.searchParams.get('u') || '';
+      let t;
+      try {
+        t = new URL(u);
+      } catch {
+        return fail(400, 'bad_url', 'Bad url.');
+      }
+      const OK = ['api.modrinth.com', 'cdn.modrinth.com', 'cdn2.modrinth.com'];
+      if (t.protocol !== 'https:' || !OK.includes(t.hostname)) return fail(403, 'forbidden', 'Host not allowed.');
+      try {
+        const r = await fetch(t, { headers: { 'User-Agent': UA, Accept: '*/*' }, redirect: 'follow' });
+        const h = { 'Content-Type': r.headers.get('content-type') || 'application/octet-stream', 'Cache-Control': 'public, max-age=86400', ...CORS };
+        return new Response(r.body, { status: r.status, headers: h });
+      } catch {
+        return fail(502, 'mirror', 'Upstream failed.');
+      }
+    }
     return fail(404, 'not_found', 'Not found.');
   },
 };
