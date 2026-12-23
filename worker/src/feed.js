@@ -1301,19 +1301,22 @@ export async function feedRoute(request, env, url, cors, ec) {
   if (url.pathname !== '/v1/feed' || request.method !== 'POST') return gzJson({ error: 'not_found' }, 404, cors);
   const client = request.headers.get('X-Neo-Client') || '';
   if (!/^[0-9a-f-]{36}$/i.test(client)) return gzJson({ error: 'client', message: 'Only Neo Launcher can use this server.' }, 403, cors);
-  if (env.LIMITER) {
+  let b;
+  try {
+    b = await readGz(request);
+  } catch {
+    return gzJson({ error: 'bad_body' }, 400, cors);
+  }
+  if (env.LIMITER && b && b.op !== 'part') {
+    // куски картинок/аудио не считаются в минутный лимит: публикация одной картинки — это до 35 запросов подряд,
+    // лимитер резал их на фоне обычного трафика лаунчера (чат-поллинг, счётчики) — пост с картинкой «не отправлялся».
+    // Защита остаётся: 64 КБ на запрос, суточный лимит загрузок, кусок принимается только к своей живой загрузке.
     try {
       const { success } = await race(env.LIMITER.limit({ key: `feed:${client}` }), 5000, 'limiter timeout');
       if (!success) return gzJson({ error: 'rate', message: 'Too many requests, wait a minute.' }, 429, cors);
     } catch {
       /* лимитер не ответил вовремя — пропускаем проверку, чтобы Лента не висла */
     }
-  }
-  let b;
-  try {
-    b = await readGz(request);
-  } catch {
-    return gzJson({ error: 'bad_body' }, 400, cors);
   }
   const admin = await isAdmin(request.headers.get('X-Neo-Admin') || '', env.FEED_ADMIN_KEY || '');
   const me = 'u' + (await sha(`neo-feed:${client.toLowerCase()}`)).slice(0, 16);

@@ -208,17 +208,29 @@ async function sendParts(start, buf, onProgress) {
   const size = Number(start.part) || PART;
   for (let i = 0; i < parts; i++) {
     const data = buf.subarray(i * size, (i + 1) * size).toString('base64');
-    await withRetry(async () => {
-      const body = zlib.gzipSync(Buffer.from(JSON.stringify({ op: 'part', upload: start.upload, idx: i, data })));
-      const r = await fresh(`${b0}/v1/feed`, { method: 'POST', headers: { ...hdr, 'Content-Type': 'application/octet-stream', 'X-Neo-Body': 'gzip' }, body });
-      let d = {};
+    // «rate» (старый сервер без послабления для кусков): ждём скольжения минутного окна, а не долбимся впустую
+    let rate = false;
+    let lastErr = null;
+    let ok = false;
+    for (let t = 0; t < 5 && !ok; t++) {
       try {
-        d = JSON.parse(zlib.gunzipSync(r.body).toString('utf8'));
-      } catch {
-        /* не JSON */
+        const body = zlib.gzipSync(Buffer.from(JSON.stringify({ op: 'part', upload: start.upload, idx: i, data })));
+        const r = await fresh(`${b0}/v1/feed`, { method: 'POST', headers: { ...hdr, 'Content-Type': 'application/octet-stream', 'X-Neo-Body': 'gzip' }, body });
+        let d = {};
+        try {
+          d = JSON.parse(zlib.gunzipSync(r.body).toString('utf8'));
+        } catch {
+          /* не JSON */
+        }
+        rate = d.error === 'rate';
+        if (r.status !== 200 || !d.ok) throw U.err('feed.failed', { reason: String(d.error || `HTTP ${r.status}`) });
+        ok = true;
+      } catch (e) {
+        lastErr = e;
+        if (t < 4) await U.sleep(rate ? 6100 : 400 * (t + 1));
       }
-      if (r.status !== 200 || !d.ok) throw U.err('feed.failed', { reason: String(d.error || `HTTP ${r.status}`) });
-    });
+    }
+    if (!ok) throw lastErr;
     try {
       if (onProgress) onProgress(i + 1, parts);
     } catch {
