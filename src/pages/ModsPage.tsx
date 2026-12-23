@@ -5,6 +5,7 @@ import { Button, Empty, Plate, ProgressBar, PxSwitch, SearchInput, Strip } from 
 import { PackCheckButton } from '../components/CrashFix';
 import { ShareModal } from '../components/ShareModals';
 import { PixelIcon, ProjIcon, Sprite } from '../components/pixel';
+import { UserIcon } from '../components/usericons';
 import { ProjectModal } from '../components/ProjectModal';
 import type { InstalledVersion, ModFile, ModHit, ModUpdate } from '../lib/types';
 import { useNav } from '../lib/nav';
@@ -232,7 +233,7 @@ export function InstanceMods({ version }: { version: InstalledVersion }) {
             right={
               <span className="flex items-center gap-1">
                 <button title={t('share.button')} onClick={() => setShare(true)} className="no-drag flex h-7 w-7 items-center justify-center text-slate-400 hover:bg-white/10 hover:text-white" data-share-btn>
-                  <PixelIcon name="upload" className="h-3.5 w-3.5" />
+                  <UserIcon name="share" size={16} />
                 </button>
                 <button title={t('common.refresh')} onClick={loadFiles} className="no-drag flex h-7 w-7 items-center justify-center text-slate-400 hover:bg-white/10 hover:text-white">
                   <PixelIcon name="refresh" className="h-3.5 w-3.5" />

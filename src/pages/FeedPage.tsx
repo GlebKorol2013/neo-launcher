@@ -405,6 +405,20 @@ function Composer({ me, myHead, onPosted, onJoined }: { me: FeedUser | null; myH
   const [packBusy, setPackBusy] = useState(false);
   const [packField, setPackField] = useState(false);
   const [nick, setNick] = useState('');
+  const [phase, setPhase] = useState('');
+  const [up, setUp] = useState({ done: 0, total: 0 });
+  const pubSeq = useRef(0);
+  const cancelPub = useRef<((e?: Error) => void) | null>(null);
+  useEffect(
+    () => () => {
+      cancelPub.current?.();
+    },
+    [],
+  );
+  useEffect(() => {
+    if (!busy) return;
+    return api.feed.onUploadProgress((p) => setUp({ done: Number(p?.done) || 0, total: Number(p?.total) || 0 }));
+  }, [busy]);
   const fileRef = useRef<HTMLInputElement>(null);
   const accountName = app.account?.name || '';
   const attachPack = async () => {
@@ -463,14 +477,31 @@ function Composer({ me, myHead, onPosted, onJoined }: { me: FeedUser | null; myH
     );
 
   const open = focus || text || pic || article || !!pack;
+  /* публикация не может висеть вечно: 2,5 минуты — и отмена (черновик остаётся),
+     «Отмена» обрывает ожидание сразу, прогресс картинки виден прямо на кнопке */
+  const SLOW = Object.assign(new Error('slow'), { quiet: true, slow: true });
+  const QUIET = Object.assign(new Error('cancelled'), { quiet: true });
   const publish = async () => {
+    if (busy) return;
+    const seq = ++pubSeq.current;
+    let timer = 0;
     setBusy(true);
+    setPhase(pic ? 'upload' : 'post');
+    setUp({ done: 0, total: 0 });
     try {
-      let upload = '';
-      if (pic) upload = (await api.feed.upload(pic)).upload;
-      const r = await api.feed.call<{ post: FeedPost }>({ op: 'post', text, title: article ? title : '', article, upload: upload || undefined, pack: pack?.code });
+      const run = async () => {
+        let upload = '';
+        if (pic) upload = (await api.feed.upload(pic)).upload;
+        setPhase('post');
+        return api.feed.call<{ post: FeedPost }>({ op: 'post', text, title: article ? title : '', article, upload: upload || undefined, pack: pack?.code });
+      };
+      const p = run();
+      void p.catch(() => {}); // гонку может отменить таймаут или «Отмена» — без этого позднее отклонение упало бы в консоль
+      const slow = new Promise<never>((_, rej) => { timer = window.setTimeout(() => rej(SLOW), 150000); });
+      const cancel = new Promise<never>((_, rej) => { cancelPub.current = (e) => rej(e || QUIET); });
+      const r = await Promise.race([p, slow, cancel]);
       if (!r.post) throw new Error('⟦feed.failed|{"reason":"no post in response"}⟧');
-      if (pic && r.post.img) await api.feed.remember({ id: r.post.img.id, dataUrl: pic.dataUrl }).catch(() => {});
+      if (pic && r.post.img) void api.feed.remember({ id: r.post.img.id, dataUrl: pic.dataUrl }).catch(() => {});
       onPosted(r.post);
       setText('');
       setTitle('');
@@ -480,9 +511,18 @@ function Composer({ me, myHead, onPosted, onJoined }: { me: FeedUser | null; myH
       setPackCode('');
       setFocus(false);
     } catch (e) {
-      app.notify(err(e), 'error');
+      if ((e as { quiet?: boolean })?.quiet) {
+        if ((e as { slow?: boolean })?.slow) app.notify(t('feed.e.slow'), 'error');
+      } else {
+        app.notify(err(e), 'error');
+      }
     } finally {
-      setBusy(false);
+      clearTimeout(timer);
+      if (seq === pubSeq.current) {
+        setBusy(false);
+        setPhase('');
+        cancelPub.current = null;
+      }
     }
   };
   return (
@@ -546,11 +586,11 @@ function Composer({ me, myHead, onPosted, onJoined }: { me: FeedUser | null; myH
               <Checkbox checked={article} onChange={setArticle} label={<span className="text-[12px]">{t('feed.article')}</span>} />
               <span className="text-[11px] text-slate-500">{t('feed.tagsHint')}</span>
               <span className="flex-1" />
-              <Button size="sm" variant="ghost" onClick={() => { setText(''); setTitle(''); setArticle(false); setPic(null); setFocus(false); }}>
+              <Button size="sm" variant="ghost" onClick={() => { cancelPub.current?.(); setText(''); setTitle(''); setArticle(false); setPic(null); setPack(null); setPackCode(''); setFocus(false); }}>
                 {t('common.cancel')}
               </Button>
               <Button size="sm" variant="primary" loading={busy} disabled={(!text.trim() && !pic && !pack) || (article && !title.trim())} onClick={publish}>
-                {t('feed.publish')}
+                {busy ? (phase === 'upload' ? (up.total ? `${t('feed.uploading')} ${up.done}/${up.total}` : t('feed.uploading')) : t('feed.publishing')) : t('feed.publish')}
               </Button>
             </div>
           )}

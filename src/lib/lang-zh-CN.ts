@@ -1237,7 +1237,6 @@ export const zhCN: Record<Key, string> = {
   "coop.noVersion": "无法安装 Minecraft {mc}。",
   "coop.title": "联机",
   "coop.sub": "邀请好友进入你的世界——无需服务器和网络设置",
-  "coop.needLoader": "需要 Fabric、Quilt、Forge 或 NeoForge 实例——请在“版本”中创建。",
   "coop.enable": "启用",
   "coop.ready": "已就绪",
   "coop.enabled": "此实例已启用联机。",
@@ -1325,4 +1324,10 @@ export const zhCN: Record<Key, string> = {
   "acc.renameTitle": "重命名档案",
   "acc.renameHint": "在游戏中这将是新玩家（UUID 按昵称重新计算）。皮肤、会话和所选档案保持不变。",
   "acc.renamed": "档案已重命名：{name}",
+  "feed.uploading": "图片…",
+  "feed.publishing": "发布中…",
+  "feed.e.slow": "发布时间过长，已取消——草稿已保留。请检查网络后重试。",
+  "chat.react": "回应",
+  "chat.emoji": "表情",
+  "coop.needLoader": "需要 Fabric、Quilt、Forge 或 NeoForge 实例——请在“版本”中创建。",
 };

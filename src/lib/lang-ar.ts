@@ -1237,7 +1237,6 @@ export const ar: Record<Key, string> = {
   "coop.noVersion": "Minecraft {mc} غير متاح للتثبيت.",
   "coop.title": "لعب جماعي",
   "coop.sub": "ادعُ أصدقاءك إلى عالمك — دون خادم أو إعداد للشبكة",
-  "coop.needLoader": "تحتاج تثبيتًا مع Fabric أو Quilt أو Forge أو NeoForge — أنشئه من «الإصدارات».",
   "coop.enable": "تفعيل",
   "coop.ready": "جاهز",
   "coop.enabled": "تم تفعيل اللعب الجماعي في هذا التثبيت.",
@@ -1325,4 +1324,10 @@ export const ar: Record<Key, string> = {
   "acc.renameTitle": "إعادة تسمية الملف الشخصي",
   "acc.renameHint": "في اللعبة سيكون هذا لاعبًا جديدًا (يُحسب UUID من الاسم). يبقى السكن والجلسات والملف المختار كما هي.",
   "acc.renamed": "تمت إعادة تسمية الملف الشخصي: {name}",
+  "feed.uploading": "صورة…",
+  "feed.publishing": "جارٍ النشر…",
+  "feed.e.slow": "استغرق النشر وقتًا طويلاً جدًا وتم إلغاؤه — مسودتك محفوظة. تحقق من الاتصال وحاول مرة أخرى.",
+  "chat.react": "تفاعل",
+  "chat.emoji": "رموز تعبيرية",
+  "coop.needLoader": "تحتاج تثبيتًا مع Fabric أو Quilt أو Forge أو NeoForge — أنشئه من «الإصدارات».",
 };

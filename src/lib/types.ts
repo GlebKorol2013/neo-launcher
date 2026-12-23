@@ -529,6 +529,8 @@ export interface NeoApi {
     call<T = Record<string, unknown>>(body: { op: string; [k: string]: unknown }): Promise<T>;
     image(q: { id: string; parts: number }): Promise<string>;
     upload(q: { dataUrl: string; w: number; h: number }): Promise<{ upload: string; size: number }>;
+    /** прогресс загрузки картинки кусками: готово / всего */
+    onUploadProgress(cb: (p: { done: number; total: number }) => void): () => void;
     remember(q: { id: string; dataUrl: string }): Promise<boolean>;
     link(accountId: string): Promise<{ me: FeedUser | null; admin: boolean }>;
     /** Telegram: 'link' — привязать к своему профилю (уведомления), 'restore' — перенести профиль на этот ПК */
@@ -733,6 +735,8 @@ export interface ChatMsg {
   parts?: number;
   /** тело служебного сообщения звонка (JSON) */
   body?: string;
+  /** реакции на сообщение: какое эмодзи и чьё (в диалоге 1:1 достаточно «моё/не моё») */
+  reacts?: { e: string; mine: boolean }[];
 }
 export interface ChatData {
   user: FeedUser;

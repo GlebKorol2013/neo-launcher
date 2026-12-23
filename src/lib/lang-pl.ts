@@ -1237,7 +1237,6 @@ export const pl: Record<Key, string> = {
   "coop.noVersion": "Minecraft {mc} jest niedostępny.",
   "coop.title": "Kooperacja",
   "coop.sub": "zaproś znajomych do swojego świata — bez serwera i konfiguracji sieci",
-  "coop.needLoader": "Potrzebna instalacja z Fabric, Quilt, Forge lub NeoForge — utwórz ją w Wersjach.",
   "coop.enable": "Włącz",
   "coop.ready": "Gotowe",
   "coop.enabled": "Kooperacja włączona w tej instalacji.",
@@ -1325,4 +1324,10 @@ export const pl: Record<Key, string> = {
   "acc.renameTitle": "Zmień nazwę profilu",
   "acc.renameHint": "W grze będzie to nowy gracz (UUID przeliczy się z nicku). Skin, sesje i wybrany profil zostaną.",
   "acc.renamed": "Profil zmienił nazwę: {name}",
+  "feed.uploading": "Obraz…",
+  "feed.publishing": "Publikowanie…",
+  "feed.e.slow": "Publikowanie trwało zbyt długo i zostało anulowane — szkic pozostał. Sprawdź połączenie i spróbuj ponownie.",
+  "chat.react": "Zareaguj",
+  "chat.emoji": "Emotki",
+  "coop.needLoader": "Potrzebna instalacja z Fabric, Quilt, Forge lub NeoForge — utwórz ją w Wersjach.",
 };

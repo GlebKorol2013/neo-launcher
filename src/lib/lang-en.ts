@@ -1236,7 +1236,6 @@ export const en = {
   "coop.noVersion": "Minecraft {mc} is not available to install.",
   "coop.title": "Co-op",
   "coop.sub": "invite friends to your world — no server or network setup",
-  "coop.needLoader": "You need an installation with Fabric, Quilt, Forge or NeoForge — create one in Versions.",
   "coop.enable": "Enable",
   "coop.ready": "Ready",
   "coop.enabled": "Co-op is enabled in this installation.",
@@ -1324,6 +1323,12 @@ export const en = {
   "acc.renameTitle": "Rename profile",
   "acc.renameHint": "In the game this will be a new player (UUID is recalculated from the nick). Skin, sessions and the selected profile stay.",
   "acc.renamed": "Profile renamed: {name}",
+  "feed.uploading": "Uploading…",
+  "feed.publishing": "Publishing…",
+  "feed.e.slow": "Publishing took too long and was cancelled — your draft is kept. Check the connection and try again.",
+  "chat.react": "React",
+  "chat.emoji": "Emoji",
+  "coop.needLoader": "You need an installation with Fabric, Quilt, Forge or NeoForge — create one in Versions.",
 } as const;
 
 export type Key = keyof typeof en;

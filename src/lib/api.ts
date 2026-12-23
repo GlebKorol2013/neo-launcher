@@ -630,6 +630,9 @@ const mock: NeoApi = {
     async upload() {
       return { upload: '', size: 0 };
     },
+    onUploadProgress() {
+      return () => {};
+    },
     async remember() {
       return false;
     },

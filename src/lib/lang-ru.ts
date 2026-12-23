@@ -1237,7 +1237,6 @@ export const ru: Record<Key, string> = {
   "coop.noVersion": "Minecraft {mc} недоступен для установки.",
   "coop.title": "Совместная игра",
   "coop.sub": "позовите друзей в свой мир — без сервера и настройки сети",
-  "coop.needLoader": "Нужна установка с Fabric, Quilt, Forge или NeoForge — создайте её во вкладке «Версии».",
   "coop.enable": "Включить",
   "coop.ready": "Готово",
   "coop.enabled": "Совместная игра включена в этой установке.",
@@ -1325,4 +1324,10 @@ export const ru: Record<Key, string> = {
   "acc.renameTitle": "Переименовать профиль",
   "acc.renameHint": "В игре это будет новый игрок (UUID пересчитается по нику). Скин, сессии и выбор профиля останутся.",
   "acc.renamed": "Профиль переименован: {name}",
+  "feed.uploading": "Картинка…",
+  "feed.publishing": "Публикация…",
+  "feed.e.slow": "Публикация шла слишком долго и была отменена — черновик остался. Проверьте интернет и попробуйте ещё раз.",
+  "chat.react": "Реакция",
+  "chat.emoji": "Эмодзи",
+  "coop.needLoader": "Нужна установка с Fabric, Quilt, Forge или NeoForge — создайте её во вкладке «Версии».",
 };

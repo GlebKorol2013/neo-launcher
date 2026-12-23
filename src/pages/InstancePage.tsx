@@ -9,6 +9,7 @@ import { InstanceShaders } from './ShadersPage';
 import { DeleteVersionModal } from './InstallsPage';
 import { ShareModal } from '../components/ShareModals';
 import { InstIcon, instTitle } from '../components/InstIcon';
+import { UserIcon } from '../components/usericons';
 import { useNav, type InstTab } from '../lib/nav';
 import { useI18n, type Key } from '../lib/i18n';
 import type { InstalledVersion } from '../lib/types';
@@ -48,7 +49,7 @@ export function InstancePage({ id, tab }: { id: string; tab: InstTab }) {
               <PixelIcon name="file" className="h-3 w-3" /> {t('inst.logs')}
             </Button>
             <Button size="sm" className="w-[170px]" onClick={() => setShare(true)} data-share-btn>
-              <PixelIcon name="upload" className="h-3 w-3" /> {t('share.button')}
+              <UserIcon name="share" size={16} /> {t('share.button')}
             </Button>
           </div>
         </div>

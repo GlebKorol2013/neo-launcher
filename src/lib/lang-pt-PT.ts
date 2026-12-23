@@ -1237,7 +1237,6 @@ export const ptPT: Record<Key, string> = {
   "coop.noVersion": "O Minecraft {mc} não está disponível.",
   "coop.title": "Cooperativo",
   "coop.sub": "convide amigos para o seu mundo — sem servidor nem configurar a rede",
-  "coop.needLoader": "Precisa de uma instalação com Fabric, Quilt, Forge ou NeoForge — crie-a em Versões.",
   "coop.enable": "Ativar",
   "coop.ready": "Pronto",
   "coop.enabled": "O cooperativo foi ativado nesta instalação.",
@@ -1325,4 +1324,10 @@ export const ptPT: Record<Key, string> = {
   "acc.renameTitle": "Renomear perfil",
   "acc.renameHint": "No jogo será um jogador novo (o UUID é recalculado pelo nick). A skin, as sessões e o perfil escolhido ficam.",
   "acc.renamed": "Perfil renomeado: {name}",
+  "feed.uploading": "Imagem…",
+  "feed.publishing": "A publicar…",
+  "feed.e.slow": "A publicação demorou demasiado e foi cancelada — o rascunho ficou guardado. Verifica a ligação e tenta novamente.",
+  "chat.react": "Reagir",
+  "chat.emoji": "Emojis",
+  "coop.needLoader": "Precisa de uma instalação com Fabric, Quilt, Forge ou NeoForge — crie-a em Versões.",
 };

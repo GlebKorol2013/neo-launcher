@@ -1237,7 +1237,6 @@ export const ja: Record<Key, string> = {
   "coop.noVersion": "Minecraft {mc} は導入できません。",
   "coop.title": "協力プレイ",
   "coop.sub": "サーバーやネット設定なしでフレンドを招待",
-  "coop.needLoader": "Fabric・Quilt・Forge・NeoForge の環境が必要です。「バージョン」で作成してください。",
   "coop.enable": "有効にする",
   "coop.ready": "準備完了",
   "coop.enabled": "この環境で協力プレイを有効にしました。",
@@ -1325,4 +1324,10 @@ export const ja: Record<Key, string> = {
   "acc.renameTitle": "プロファイルの名前を変更",
   "acc.renameHint": "ゲーム内では新しいプレイヤーになります（UUIDはニックネームから再計算）。スキン・セッション・選択中のプロファイルはそのままです。",
   "acc.renamed": "プロファイルの名前を変更しました：{name}",
+  "feed.uploading": "画像…",
+  "feed.publishing": "投稿中…",
+  "feed.e.slow": "投稿に時間がかかりすぎたためキャンセルしました。下書きは残っています。接続を確認して、もう一度お試しください。",
+  "chat.react": "リアクション",
+  "chat.emoji": "絵文字",
+  "coop.needLoader": "Fabric・Quilt・Forge・NeoForge の環境が必要です。「バージョン」で作成してください。",
 };

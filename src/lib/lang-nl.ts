@@ -1237,7 +1237,6 @@ export const nl: Record<Key, string> = {
   "coop.noVersion": "Minecraft {mc} is niet beschikbaar.",
   "coop.title": "Co-op",
   "coop.sub": "nodig vrienden uit in je wereld — zonder server of netwerkinstellingen",
-  "coop.needLoader": "Je hebt een installatie met Fabric, Quilt, Forge of NeoForge nodig — maak die aan bij Versies.",
   "coop.enable": "Inschakelen",
   "coop.ready": "Klaar",
   "coop.enabled": "Co-op is ingeschakeld in deze installatie.",
@@ -1325,4 +1324,10 @@ export const nl: Record<Key, string> = {
   "acc.renameTitle": "Profiel hernoemen",
   "acc.renameHint": "In het spel is dit een nieuwe speler (UUID wordt opnieuw berekend op basis van de nick). Skin, sessies en profielkeuze blijven.",
   "acc.renamed": "Profiel hernoemd: {name}",
+  "feed.uploading": "Afbeelding…",
+  "feed.publishing": "Publiceren…",
+  "feed.e.slow": "Publiceren duurde te lang en is geannuleerd — je concept blijft bewaard. Controleer de verbinding en probeer het opnieuw.",
+  "chat.react": "Reageren",
+  "chat.emoji": "Emoji's",
+  "coop.needLoader": "Je hebt een installatie met Fabric, Quilt, Forge of NeoForge nodig — maak die aan bij Versies.",
 };

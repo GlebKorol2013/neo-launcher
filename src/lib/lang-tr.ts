@@ -1237,7 +1237,6 @@ export const tr: Record<Key, string> = {
   "coop.noVersion": "Minecraft {mc} kurulamıyor.",
   "coop.title": "Ortak oyun",
   "coop.sub": "arkadaşlarını dünyana çağır — sunucu ve ağ ayarı gerekmez",
-  "coop.needLoader": "Fabric, Quilt, Forge veya NeoForge kurulumu gerekir — Sürümler'den oluşturun.",
   "coop.enable": "Etkinleştir",
   "coop.ready": "Hazır",
   "coop.enabled": "Ortak oyun bu kurulumda etkin.",
@@ -1325,4 +1324,10 @@ export const tr: Record<Key, string> = {
   "acc.renameTitle": "Profili yeniden adlandır",
   "acc.renameHint": "Oyunda bu yeni bir oyuncu olacak (UUID nick'ten yeniden hesaplanır). Skin, oturumlar ve seçilen profil kalır.",
   "acc.renamed": "Profil yeniden adlandırıldı: {name}",
+  "feed.uploading": "Resim…",
+  "feed.publishing": "Yayınlanıyor…",
+  "feed.e.slow": "Yayınlama çok uzun sürdüğü için iptal edildi — taslağınız korundu. Bağlantıyı kontrol edip tekrar deneyin.",
+  "chat.react": "Tepki ver",
+  "chat.emoji": "Emojiler",
+  "coop.needLoader": "Fabric, Quilt, Forge veya NeoForge kurulumu gerekir — Sürümler'den oluşturun.",
 };

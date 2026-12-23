@@ -6,6 +6,7 @@ import { useNav } from '../lib/nav';
 import type { Friend, FriendsData } from '../lib/types';
 import { Button, Empty, PageTitle } from '../components/ui';
 import { PixelIcon, Sprite } from '../components/pixel';
+import { UserIcon } from '../components/usericons';
 import { UserBadges } from '../components/FeedAdmin';
 import { Head, useAgo } from './FeedPage';
 import { CoopPanel, useJoinFriend } from '../components/Coop';
@@ -232,10 +233,10 @@ export function FriendsPage() {
                     f,
                     <>
                       <Button variant="primary" className="h-8" loading={busy === 'y' + f.id} onClick={() => act('y' + f.id, { op: 'friend_answer', user: f.id, accept: true }, t('fr.nowFriends', { name: f.name }))}>
-                        <PixelIcon name="check" className="h-3 w-3" /> {t('fr.accept')}
+                        <UserIcon name="ok" size={16} /> {t('fr.accept')}
                       </Button>
                       <Button className="h-8" loading={busy === 'n' + f.id} onClick={() => act('n' + f.id, { op: 'friend_answer', user: f.id, accept: false })}>
-                        {t('fr.decline')}
+                        <UserIcon name="x" size={16} /> {t('fr.decline')}
                       </Button>
                     </>,
                     <span className="text-slate-500">{t('fr.wantsFriend', { ago: ago(f.ts || 0) })}</span>,

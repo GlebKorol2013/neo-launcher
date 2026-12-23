@@ -1,7 +1,7 @@
 {
   "name": "neo-launcher",
   "private": true,
-  "version": "2.1.0-beta.4",
+  "version": "2.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

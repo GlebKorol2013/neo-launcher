@@ -730,7 +730,7 @@ function registerIpc() {
   handle('news:patchNotes', (p) => News.patchNotes(p));
   handle('feed:call', (b) => Feed.call(b));
   handle('feed:image', (q) => Feed.image(q || {}));
-  handle('feed:upload', (q) => Feed.upload(q || {}));
+  handle('feed:upload', (q) => Feed.upload(q || {}, (done, total) => emit('feed:upload-progress', { done, total })));
   handle('feed:remember', (q) => Feed.remember(q || {}));
   handle('feed:link', (id) => Feed.link(id));
   handle('feed:tgStart', async (mode) => {

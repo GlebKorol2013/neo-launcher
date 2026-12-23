@@ -29,6 +29,8 @@ const MOD_MAX = 7 * DAY;
 const ONLINE = 12 * 60000;
 const BADGES = ['moderator', 'tester'];
 const MAX_FRIENDS = 300;
+/** имена эмодзи для реакций в чате (картинки пользователя зашиты в лаунчере; сервер хранит только имена) */
+const REACT_EMOJI = ['smile', 'grin', 'heart', 'love', 'think', 'meh', 'angry', 'cry'];
 LIM.friend = 40;
 LIM.login = 15;
 LIM.tgtry = 20;
@@ -188,6 +190,12 @@ export class Feed {
     } catch {
       /* колонка уже есть */
     }
+    // реакции на сообщения чата: JSON-массив {u, e} (кто и каким эмодзи отреагировал)
+    try {
+      x("ALTER TABLE msgs ADD COLUMN reacts TEXT NOT NULL DEFAULT '[]'");
+    } catch {
+      /* колонка уже есть */
+    }
     for (const [t, col] of [['accounts', "lang TEXT NOT NULL DEFAULT 'ru'"], ['accounts', "notify_off TEXT NOT NULL DEFAULT ''"], ['logins', "mode TEXT NOT NULL DEFAULT 'restore'"], ['logins', "target TEXT NOT NULL DEFAULT ''"], ['logins', "err TEXT NOT NULL DEFAULT ''"]])
       try {
         x(`ALTER TABLE ${t} ADD COLUMN ${col}`);
@@ -325,6 +333,14 @@ export class Feed {
       m.parts = row.parts;
       if (row.kind === 'img') { m.w = row.w; m.h = row.h; }
       if (row.kind === 'voice' || row.kind === 'audio') m.dur = row.dur;
+    }
+    if (row.reacts && row.reacts !== '[]') {
+      try {
+        const arr = JSON.parse(row.reacts);
+        if (Array.isArray(arr) && arr.length) m.reacts = arr.map((x) => ({ e: String(x.e), mine: x.u === me }));
+      } catch {
+        /* битый JSON — пропускаем */
+      }
     }
     return m;
   }
@@ -976,6 +992,32 @@ export class Feed {
         this.sql.exec("UPDATE msgs SET kind = 'del', body = '', mid = '', name = '', w = 0, h = 0, dur = 0, parts = 0 WHERE id = ?", id);
         return { ok: true };
       }
+      case 'chat_react': {
+        // реакция на сообщение чата (Telegram-style: тап по эмодзи — добавить/убрать свою)
+        const n = need();
+        if (n) return n;
+        const who = str(b.user);
+        if (!this.one('SELECT 1 AS x FROM friends WHERE a = ? AND b = ?', me, who)) return { error: 'not_friend' };
+        if (!this.chatOk(me, 20)) return { error: 'rate' };
+        const rid = Number(b.id) | 0;
+        const emoji = str(b.emoji);
+        if (!REACT_EMOJI.includes(emoji)) return { error: 'bad_emoji' };
+        const row = this.one('SELECT * FROM msgs WHERE id = ? AND ((src = ? AND dst = ?) OR (src = ? AND dst = ?))', rid, me, who, who, me);
+        if (!row || row.kind === 'del' || row.kind === 'signal') return { error: 'no_msg' };
+        let arr = [];
+        try {
+          arr = JSON.parse(row.reacts || '[]');
+        } catch {
+          arr = [];
+        }
+        if (!Array.isArray(arr)) arr = [];
+        const had = arr.length;
+        arr = arr.filter((x) => !(x.u === me && x.e === emoji));
+        if (arr.length === had && had < 24) arr.push({ u: me, e: emoji }); // не было — добавили; было — сняли; не больше 24 реакций на сообщение
+        const mine = arr.some((x) => x.u === me && x.e === emoji);
+        this.sql.exec('UPDATE msgs SET reacts = ? WHERE id = ?', JSON.stringify(arr), rid);
+        return { ok: true, id: rid, emoji, mine, n: arr.length };
+      }
 
       case 'presence': {
         // лаунчер открыт: «в сети», и во что играет (название установки и версия)
@@ -1217,6 +1259,11 @@ async function gzJson(data, status = 200, cors = {}) {
   return new Response(buf, { status, headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(buf.byteLength), 'X-Neo-Body': 'gzip', 'Cache-Control': 'no-store, no-transform', ...cors } });
 }
 
+/** ничто не должно висеть вечно: лимитер и Durable Object обязаны ответить за отведённое время */
+function race(p, ms, msg) {
+  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
+}
+
 async function readGz(request) {
   const len = Number(request.headers.get('content-length') || 0);
   if (len > 64 * 1024) throw new Error('too big');
@@ -1244,15 +1291,23 @@ export async function feedRoute(request, env, url, cors, ec) {
   if (url.pathname === '/v1/feed/img' && request.method === 'GET') {
     const id = (url.searchParams.get('id') || '').replace(/[^a-f0-9]/g, '').slice(0, 20);
     const part = Math.max(0, Math.min(100, Number(url.searchParams.get('part')) | 0));
-    const r = await stub(env).fetch(`https://feed/img?id=${id}&part=${part}`);
-    return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000, immutable', ...cors } });
+    try {
+      const r = await race(stub(env).fetch(`https://feed/img?id=${id}&part=${part}`), 15000, 'img slow');
+      return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000, immutable', ...cors } });
+    } catch {
+      return gzJson({ error: 'server', message: 'Feed is busy, try again.' }, 500, cors);
+    }
   }
   if (url.pathname !== '/v1/feed' || request.method !== 'POST') return gzJson({ error: 'not_found' }, 404, cors);
   const client = request.headers.get('X-Neo-Client') || '';
   if (!/^[0-9a-f-]{36}$/i.test(client)) return gzJson({ error: 'client', message: 'Only Neo Launcher can use this server.' }, 403, cors);
   if (env.LIMITER) {
-    const { success } = await env.LIMITER.limit({ key: `feed:${client}` });
-    if (!success) return gzJson({ error: 'rate', message: 'Too many requests, wait a minute.' }, 429, cors);
+    try {
+      const { success } = await race(env.LIMITER.limit({ key: `feed:${client}` }), 5000, 'limiter timeout');
+      if (!success) return gzJson({ error: 'rate', message: 'Too many requests, wait a minute.' }, 429, cors);
+    } catch {
+      /* лимитер не ответил вовремя — пропускаем проверку, чтобы Лента не висла */
+    }
   }
   let b;
   try {
@@ -1298,8 +1353,16 @@ export async function feedRoute(request, env, url, cors, ec) {
   }
   const owners = String(env.OFFICIAL_MC || 'bbcbab4f289845a28b9950be004219a1').split(',').map((x) => x.trim().toLowerCase().replace(/-/g, '')).filter(Boolean);
   // служебные поля ставит только воркер (то, что прислал лаунчер с такими именами, перезаписывается)
-  const r = await stub(env).fetch('https://feed/', { method: 'POST', body: JSON.stringify({ ...b, me, admin, ip, mc, sess, owners, tgOk, cme: undefined, acct: undefined, bad: undefined }) });
-  const data = await r.json().catch(() => ({ error: 'server' }));
+  let data;
+  let st = 200;
+  try {
+    // Durable Object должен ответить за 25 с: зависший инстанс — быстрая внятная ошибка вместо вечной загрузки у лаунчера
+    const r = await race(stub(env).fetch('https://feed/', { method: 'POST', body: JSON.stringify({ ...b, me, admin, ip, mc, sess, owners, tgOk, cme: undefined, acct: undefined, bad: undefined }) }), 25000, 'feed slow');
+    st = r.status;
+    data = await r.json().catch(() => ({ error: 'server' }));
+  } catch {
+    return gzJson({ error: 'server', message: 'Feed is busy, try again.' }, 500, cors);
+  }
   if (tgOk && data.code) {
     data.bot = bot;
     data.url = `https://t.me/${bot}?start=${data.code}`;
@@ -1314,7 +1377,7 @@ export async function feedRoute(request, env, url, cors, ec) {
     if (ec && ec.waitUntil) ec.waitUntil(send);
     else await send;
   }
-  return gzJson(data, r.status, cors);
+  return gzJson(data, st, cors);
 }
 
 /* ---------- Telegram-бот: привязка, перенос профиля, уведомления ---------- */

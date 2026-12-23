@@ -200,8 +200,8 @@ async function image({ id, parts }) {
   }
 }
 
-/** отправить файл кусками по 12 КБ (картинки и аудио идут одним путём) */
-async function sendParts(start, buf) {
+/** отправить файл кусками по 12 КБ (картинки и аудио идут одним путём); onProgress(готово, всего) — для полосы прогресса */
+async function sendParts(start, buf, onProgress) {
   const b0 = base();
   const hdr = await headers();
   const parts = Number(start.parts) || Math.ceil(buf.length / PART);
@@ -219,16 +219,21 @@ async function sendParts(start, buf) {
       }
       if (r.status !== 200 || !d.ok) throw U.err('feed.failed', { reason: String(d.error || `HTTP ${r.status}`) });
     });
+    try {
+      if (onProgress) onProgress(i + 1, parts);
+    } catch {
+      /* окно закрылось — не важно */
+    }
   }
 }
 
 /** Загрузка картинки (data:URL JPEG/PNG, уже уменьшенной в окне) → id загрузки для поста */
-async function upload({ dataUrl, w, h }) {
+async function upload({ dataUrl, w, h }, onProgress) {
   const m = /^data:image\/(jpeg|png);base64,(.+)$/.exec(String(dataUrl || ''));
   if (!m) throw U.err('feed.e.img_type');
   const buf = Buffer.from(m[2], 'base64');
   const start = await call({ op: 'upload', size: buf.length, w: Number(w) | 0, h: Number(h) | 0 });
-  await sendParts(start, buf);
+  await sendParts(start, buf, onProgress);
   // своя картинка — сразу в кэш (после публикации не качается заново)
   return { upload: start.upload, size: buf.length };
 }

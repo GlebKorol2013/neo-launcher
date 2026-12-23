@@ -1237,7 +1237,6 @@ export const zhTW: Record<Key, string> = {
   "coop.noVersion": "無法安裝 Minecraft {mc}。",
   "coop.title": "聯機",
   "coop.sub": "邀請好友進入你的世界——無需伺服器和網路設定",
-  "coop.needLoader": "需要 Fabric、Quilt、Forge 或 NeoForge 實例——請在「版本」中建立。",
   "coop.enable": "啟用",
   "coop.ready": "已就緒",
   "coop.enabled": "此實例已啟用聯機。",
@@ -1325,4 +1324,10 @@ export const zhTW: Record<Key, string> = {
   "acc.renameTitle": "重新命名檔案",
   "acc.renameHint": "在遊戲中這將是新玩家（UUID 依暱稱重新計算）。皮膚、工作階段和所選檔案保持不變。",
   "acc.renamed": "檔案已重新命名：{name}",
+  "feed.uploading": "圖片…",
+  "feed.publishing": "發布中…",
+  "feed.e.slow": "發布時間過長，已取消——草稿已保留。請檢查網路後重試。",
+  "chat.react": "回應",
+  "chat.emoji": "表情",
+  "coop.needLoader": "需要 Fabric、Quilt、Forge 或 NeoForge 實例——請在「版本」中建立。",
 };

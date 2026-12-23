@@ -6,6 +6,7 @@ import { BlockIcon, PixelIcon, Sprite } from '../components/pixel';
 import { PlayButton } from '../components/PlayButton';
 import { SkinViewer, useAccountSkin } from '../components/SkinViewer';
 import { InstIcon, instTitle } from '../components/InstIcon';
+import { UserIcon } from '../components/usericons';
 import { useNav } from '../lib/nav';
 import { useI18n } from '../lib/i18n';
 import { cn } from '../utils/cn';
@@ -226,7 +227,7 @@ function BottomBar() {
                   <InstIcon v={v} size={22} className="h-[22px] w-[22px]" />
                   <span className="vid min-w-0 flex-1 truncate text-[13px] text-slate-100">{instTitle(v)}</span>
                   <LoaderBadge loader={v.loader} />
-                  {version?.id === v.id && <PixelIcon name="check" className="h-3 w-3 text-neo-accent" />}
+                  {version?.id === v.id && <UserIcon name="ok" size={16} />}
                 </button>
               ))}
             </div>

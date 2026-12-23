@@ -129,6 +129,7 @@ contextBridge.exposeInMainWorld('neo', {
     call: (body) => call('feed:call', body),
     image: (q) => call('feed:image', q),
     upload: (q) => call('feed:upload', q),
+    onUploadProgress: (cb) => on('feed:upload-progress', cb),
     remember: (q) => call('feed:remember', q),
     link: (accountId) => call('feed:link', accountId),
     tgStart: (mode) => call('feed:tgStart', mode),

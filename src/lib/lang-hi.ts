@@ -1237,7 +1237,6 @@ export const hi: Record<Key, string> = {
   "coop.noVersion": "Minecraft {mc} इंस्टॉल के लिए उपलब्ध नहीं है।",
   "coop.title": "को-ऑप",
   "coop.sub": "दोस्तों को अपनी दुनिया में बुलाएँ — बिना सर्वर या नेटवर्क सेटअप",
-  "coop.needLoader": "Fabric, Quilt, Forge या NeoForge वाला इंस्टॉल चाहिए — इसे «वर्ज़न» में बनाएँ।",
   "coop.enable": "चालू करें",
   "coop.ready": "तैयार",
   "coop.enabled": "इस इंस्टॉल में को-ऑप चालू हो गया।",
@@ -1325,4 +1324,10 @@ export const hi: Record<Key, string> = {
   "acc.renameTitle": "प्रोफ़ाइल का नाम बदलें",
   "acc.renameHint": "गेम में यह नया प्लेयर होगा (UUID निक से फिर से बनेगा)। स्किन, सेशन और चुना गया प्रोफ़ाइल बना रहेगा।",
   "acc.renamed": "प्रोफ़ाइल का नाम बदल गया: {name}",
+  "feed.uploading": "तस्वीर…",
+  "feed.publishing": "प्रकाशित हो रहा है…",
+  "feed.e.slow": "प्रकाशित करने में बहुत अधिक समय लगा, इसलिए रद्द कर दिया गया — आपका ड्राफ़्ट सुरक्षित है। कनेक्शन जाँचें और फिर से प्रयास करें।",
+  "chat.react": "प्रतिक्रिया",
+  "chat.emoji": "इमोजी",
+  "coop.needLoader": "Fabric, Quilt, Forge या NeoForge वाला इंस्टॉल चाहिए — इसे «वर्ज़न» में बनाएँ।",
 };

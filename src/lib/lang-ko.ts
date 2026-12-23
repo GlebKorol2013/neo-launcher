@@ -1237,7 +1237,6 @@ export const ko: Record<Key, string> = {
   "coop.noVersion": "Minecraft {mc}을(를) 설치할 수 없습니다.",
   "coop.title": "협동",
   "coop.sub": "서버나 네트워크 설정 없이 친구를 월드에 초대",
-  "coop.needLoader": "Fabric, Quilt, Forge 또는 NeoForge 설치가 필요합니다 — '버전'에서 만드세요.",
   "coop.enable": "켜기",
   "coop.ready": "준비됨",
   "coop.enabled": "이 설치에서 협동이 켜졌습니다.",
@@ -1325,4 +1324,10 @@ export const ko: Record<Key, string> = {
   "acc.renameTitle": "프로필 이름 바꾸기",
   "acc.renameHint": "게임에서는 새 플레이어가 됩니다(UUID를 닉네임으로 다시 계산). 스킨, 세션, 선택한 프로필은 유지됩니다.",
   "acc.renamed": "프로필 이름 변경 완료: {name}",
+  "feed.uploading": "이미지…",
+  "feed.publishing": "게시 중…",
+  "feed.e.slow": "게시가 너무 오래 걸려 취소되었습니다 — 초안은 유지됩니다. 연결을 확인하고 다시 시도해 주세요.",
+  "chat.react": "반응",
+  "chat.emoji": "이모지",
+  "coop.needLoader": "Fabric, Quilt, Forge 또는 NeoForge 설치가 필요합니다 — '버전'에서 만드세요.",
 };

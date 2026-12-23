@@ -5,6 +5,7 @@ import { useI18n } from '../lib/i18n';
 import type { ChatMsg } from '../lib/types';
 import { Button, Modal } from './ui';
 import { PixelIcon } from './pixel';
+import { UserIcon, REACT_EMOJI } from './usericons';
 import { Head } from '../pages/FeedPage';
 import { cn } from '../utils/cn';
 
@@ -17,6 +18,37 @@ type CallState = 'idle' | 'calling' | 'incoming' | 'active';
 const clock = (ts: number, lang: string) => new Date(ts).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
 /** 75 сек → 1:15 */
 const fmtSec = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+
+/** текст с токенами эмодзи «:smile:» — токены показываются картинками пользователя, остальное как есть */
+function EmojiText({ text }: { text: string }) {
+  const parts = text.split(/(:[a-z]+:)/g);
+  return (
+    <>
+      {parts.map((p, i) => {
+        const m = /^:([a-z]+):$/.exec(p);
+        if (m && REACT_EMOJI[m[1]]) {
+          return <img key={i} src={REACT_EMOJI[m[1]]} alt="" width={32} height={32} className="mx-0.5 inline-block align-[-10px]" style={{ imageRendering: 'pixelated' }} draggable={false} />;
+        }
+        return <span key={i}>{p}</span>;
+      })}
+    </>
+  );
+}
+
+
+/** сгруппировать реакции сообщения: [{e, n, mine}] — порядок как в REACT_EMOJI */
+function groupReacts(arr: { e: string; mine: boolean }[]) {
+  const order = Object.keys(REACT_EMOJI);
+  const map = new Map<string, { e: string; n: number; mine: boolean }>();
+  for (const x of arr) {
+    const g = map.get(x.e) || { e: x.e, n: 0, mine: false };
+    g.n += 1;
+    if (x.mine) g.mine = true;
+    map.set(x.e, g);
+  }
+  return [...map.values()].sort((a, b) => (order.includes(a.e) ? order.indexOf(a.e) : 99) - (order.includes(b.e) ? order.indexOf(b.e) : 99));
+}
+
 
 /** картинка/аудио чата: грузится кусками через лаунчер */
 function useChatMedia(id?: string, parts?: number) {
@@ -138,6 +170,8 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
   const [rec, setRec] = useState(false);
   const [recSec, setRecSec] = useState(0);
   const [nearBottom, setNearBottom] = useState(true);
+  const [picker, setPicker] = useState(0); // id сообщения с открытой панелью реакций
+  const [emojiOpen, setEmojiOpen] = useState(false); // панель эмодзи у поля ввода
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const sigRef = useRef(0); // последний обработанный signal (звонок)
@@ -147,6 +181,8 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
   const callRef = useRef<CallState>('idle');
   const offerRef = useRef<RTCSessionDescriptionInit | null>(null);
   const iceRef = useRef<RTCIceCandidateInit[]>([]);
+  const reactBusy = useRef(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const remoteSetRef = useRef(false);
   const secTimer = useRef<number | null>(null);
   const noAnswer = useRef<number | null>(null);
@@ -447,6 +483,45 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
     }
   };
 
+  /* эмодзи в поле ввода: вставляет токен «:имя:» на место курсора (рендерится картинкой, как в Telegram) */
+  const insertEmoji = (name: string) => {
+    const token = `:${name}:`;
+    const el = inputRef.current;
+    const start = el && el.selectionStart !== null ? el.selectionStart : text.length;
+    const end = el && el.selectionEnd !== null ? el.selectionEnd : text.length;
+    const next = text.slice(0, start) + token + text.slice(end);
+    onType(next);
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(start + token.length, start + token.length);
+    });
+  };
+
+  /* реакции на сообщения: тап по эмодзи добавляет/снимает свою (как в Telegram) */
+  const react = async (m: ChatMsg, e: string) => {
+    if (reactBusy.current) return;
+    reactBusy.current = true;
+    setPicker(0);
+    const before = m.reacts || [];
+    const mineHad = before.some((x) => x.e === e && x.mine);
+    const optimistic = mineHad ? before.filter((x) => !(x.e === e && x.mine)) : [...before, { e, mine: true }];
+    const apply = (rr: { e: string; mine: boolean }[] | undefined) =>
+      setMsgs((prev) => prev.map((x) => (x.id === m.id ? { ...x, reacts: rr && rr.length ? rr : undefined } : x)));
+    apply(optimistic);
+    try {
+      const r = await api.feed.call<{ ok: boolean; id: number; emoji: string; mine: boolean; n: number }>({ op: 'chat_react', user: friend.id, id: m.id, emoji: e });
+      const rebuilt: { e: string; mine: boolean }[] = before.filter((x) => x.e !== e);
+      for (let i = 0; i < (r.n || 0) - (r.mine ? 1 : 0); i++) rebuilt.push({ e, mine: false });
+      if (r.mine) rebuilt.push({ e, mine: true });
+      apply(rebuilt);
+    } catch (e2) {
+      apply(before);
+      app.notify(err(e2), 'error');
+    } finally {
+      reactBusy.current = false;
+    }
+  };
+
   const onType = (v: string) => {
     setText(v);
     const now = Date.now();
@@ -599,7 +674,7 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
                 {t('chat.call.accept')}
               </Button>
               <Button size="sm" variant="danger" onClick={hangup}>
-                {t('chat.call.decline')}
+                <UserIcon name="x" size={16} /> {t('chat.call.decline')}
               </Button>
             </>
           ) : (
@@ -639,15 +714,58 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
           <div className="flex h-full items-center justify-center px-6 text-center text-[12.5px] text-slate-500">{t('chat.empty')}</div>
         ) : (
           visible.map((m) => (
-            <div key={m.id} className={cn('group flex flex-col', m.mine ? 'items-end' : 'items-start')} data-chat-row={m.id}>
-              <div className={cn('max-w-[85%] border-2 border-[#0f1012] px-2.5 py-1.5', m.mine ? 'bg-[#1f3d33]' : 'bg-[#2f3033]')}>
-                {m.kind === 'text' && <div className="selectable whitespace-pre-wrap break-words text-[13px] text-slate-100">{m.text}</div>}
-                {m.kind === 'img' && <ChatImage m={m} onOpen={() => setLightbox(m)} />}
-                {m.kind === 'voice' && <VoiceBubble m={m} />}
-                {m.kind === 'audio' && <AudioBubble m={m} />}
-                {m.kind === 'del' && <div className="text-[12px] italic text-slate-500">{t('chat.deleted')}</div>}
+            <div key={m.id} className={cn('group relative flex flex-col', m.mine ? 'items-end' : 'items-start')} data-chat-row={m.id}>
+              {picker === m.id && (
+                <>
+                  <div className="fixed inset-0 z-30" onClick={() => setPicker(0)} />
+                  <div className={cn('absolute -top-1.5 z-40 flex gap-0.5 border-2 border-[#0f1012] bg-[#191a1c] p-1 shadow-[0_6px_16px_rgba(0,0,0,0.55)]', m.mine ? 'right-2' : 'left-2')} data-chat-picker>
+                    {Object.entries(REACT_EMOJI).map(([name, png]) => (
+                      <button key={name} title={name} onClick={() => void react(m, name)} className="no-drag p-0.5 transition hover:scale-110 hover:bg-white/10">
+                        <img src={png} alt="" width={32} height={32} style={{ imageRendering: 'pixelated' }} draggable={false} />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              <div className="relative">
+                <div className={cn('max-w-[85%] border-2 border-[#0f1012] px-2.5 py-1.5', m.mine ? 'bg-[#1f3d33]' : 'bg-[#2f3033]')}>
+                  {m.kind === 'text' && (
+                    <div className="selectable whitespace-pre-wrap break-words text-[13px] text-slate-100">
+                      <EmojiText text={m.text || ''} />
+                    </div>
+                  )}
+                  {m.kind === 'img' && <ChatImage m={m} onOpen={() => setLightbox(m)} />}
+                  {m.kind === 'voice' && <VoiceBubble m={m} />}
+                  {m.kind === 'audio' && <AudioBubble m={m} />}
+                  {m.kind === 'del' && <div className="text-[12px] italic text-slate-500">{t('chat.deleted')}</div>}
+                </div>
+                {m.kind !== 'signal' && m.kind !== 'del' && (
+                  <button
+                    title={t('chat.react')}
+                    data-chat-react={m.id}
+                    onClick={() => setPicker(picker === m.id ? 0 : m.id)}
+                    className={cn(
+                      'no-drag absolute top-1/2 -translate-y-1/2 opacity-0 transition focus-within:opacity-100 group-hover:opacity-100',
+                      picker === m.id && 'opacity-100',
+                      m.mine ? 'right-full mr-1.5' : 'left-full ml-1.5',
+                    )}
+                  >
+                    <UserIcon name="smile" size={16} className="opacity-70 hover:opacity-100" />
+                  </button>
+                )}
               </div>
-              <div className="mt-0.5 flex items-center gap-1.5 px-0.5">
+              <div className="mt-0.5 flex max-w-full flex-wrap items-center gap-1.5 px-0.5">
+                {groupReacts(m.reacts || []).map((g) => (
+                  <button
+                    key={g.e}
+                    data-chat-react-chip={m.id + ':' + g.e}
+                    onClick={() => void react(m, g.e)}
+                    className={cn('no-drag flex items-center gap-1 border-2 px-1', g.mine ? 'border-[#34f0b0]/70 bg-[#1f3d33]' : 'border-[#0f1012] bg-[#191a1c]')}
+                  >
+                    <img src={REACT_EMOJI[g.e] || REACT_EMOJI.smile} alt="" width={32} height={32} style={{ imageRendering: 'pixelated' }} draggable={false} />
+                    <span className="font-pixel text-[9.5px] text-slate-300">{g.n}</span>
+                  </button>
+                ))}
                 <span className="font-pixel text-[9.5px] text-slate-500">{clock(m.ts, lang)}</span>
                 {m.mine && m.kind !== 'del' && (
                   <button title={t('common.delete')} onClick={() => del(m)} className="no-drag text-slate-600 opacity-0 transition group-hover:opacity-100 hover:text-rose-400">
@@ -677,7 +795,7 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
             e.preventDefault();
             void send();
           }}
-          className="border-t-2 border-[#0f1012] bg-[#242528] px-2.5 py-2.5"
+          className="relative border-t-2 border-[#0f1012] bg-[#242528] px-2.5 py-2.5"
         >
           <div className="flex items-end gap-1.5">
             <button
@@ -714,6 +832,7 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
               <PixelIcon name="mic" className="h-4 w-4" />
             </button>
             <input
+              ref={inputRef}
               value={text}
               onChange={(e) => onType(e.target.value)}
               placeholder={t('chat.ph')}
@@ -721,9 +840,36 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
               className="no-drag h-10 min-w-0 flex-1 border-2 border-[#404246] bg-[#151618] px-3 text-[13px] text-slate-100 outline-none placeholder:text-slate-500 shadow-[inset_2px_2px_0_rgba(0,0,0,0.35)] focus:border-neo-accent/70"
               data-chat-input
             />
+            <button
+              type="button"
+              title={t('chat.emoji')}
+              onClick={() => setEmojiOpen(!emojiOpen)}
+              className={cn(
+                'no-drag flex h-10 w-9 shrink-0 items-center justify-center border-2 hover:border-neo-accent/60',
+                emojiOpen ? 'border-neo-accent/70 bg-neo-accent/10' : 'border-[#404246] bg-[#151618]',
+              )}
+              data-chat-emoji
+            >
+              <UserIcon name="smile" size={16} />
+            </button>
             <Button type="submit" variant="primary" className="h-10 shrink-0" loading={sending} disabled={!text.trim()}>
               <PixelIcon name="arrowR" className="h-3 w-3" />
             </Button>
+            {emojiOpen && (
+              <>
+                <div className="fixed inset-0 z-30" onClick={() => setEmojiOpen(false)} />
+                <div
+                  className="absolute bottom-12 right-2 z-40 flex gap-1 border-2 border-[#0f1012] bg-[#191a1c] p-1.5 shadow-[0_6px_16px_rgba(0,0,0,0.55)]"
+                  data-chat-emoji-panel
+                >
+                  {Object.entries(REACT_EMOJI).map(([name, png]) => (
+                    <button key={name} type="button" title={name} onClick={() => insertEmoji(name)} className="no-drag p-0.5 transition hover:scale-110 hover:bg-white/10">
+                      <img src={png} alt="" width={32} height={32} style={{ imageRendering: 'pixelated' }} draggable={false} />
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </form>
       )}
