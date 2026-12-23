@@ -276,6 +276,8 @@ export function AssistantPage() {
         }
         patchChat(chatId, (c) => ({ ...c, history: r.history.slice(-40), updated: Date.now() }));
         patchItem(chatId, aId, { text: r.text || (r.actions.length ? '' : t('ai.emptyAnswer')), steps: r.steps, cards: r.cards, want: r.want, actions: r.actions.length ? r.actions.map((a) => ({ ...a })) : undefined, pending: false, phase: undefined });
+        // окно спрятано (фон/игра) — сообщаем системным уведомлением
+        if (document.hidden) void api.app.notify('Neo Launcher', t('ntf.assistant')).catch(() => {});
         // счётчик ведёт сервер (не сбрасывается при обновлении лаунчера)
         if (neo) {
           if (r.quota) setQuota(r.quota);

@@ -16,7 +16,7 @@ function on(channel, cb) {
 contextBridge.exposeInMainWorld('neo', {
   isElectron: true,
   platform: process.platform,
-  app: { info: () => call('app:info'), systemLocales: () => call('app:systemLocales'), diagnoseNetwork: () => call('net:diagnose'), uiError: (e) => call('app:uiError', e) },
+  app: { info: () => call('app:info'), systemLocales: () => call('app:systemLocales'), diagnoseNetwork: () => call('net:diagnose'), uiError: (e) => call('app:uiError', e), notify: (title, body) => call('app:notify', { title, body }) },
   update: {
     check: () => call('update:check'),
     notes: (from, same) => call('update:notes', { from, same: !!same }),

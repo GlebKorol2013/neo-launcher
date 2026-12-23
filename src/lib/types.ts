@@ -129,6 +129,8 @@ export interface Settings {
   jvmArgs: string;
   isolate: boolean;
   hideOnLaunch: boolean;
+  /** фоновый режим: крестик сворачивает в трей */
+  bg: boolean;
   shareServer: boolean;
   fullscreen: boolean;
   width: number;
@@ -424,7 +426,7 @@ export interface ImportRunReq {
 export interface NeoApi {
   isElectron: boolean;
   platform: string;
-  app: { info(): Promise<AppInfo>; systemLocales(): Promise<{ locale: string; preferred: string[] }>; diagnoseNetwork(): Promise<NetDiagnosis>; uiError(e: { where: string; message: string; stack?: string }): Promise<boolean> };
+  app: { info(): Promise<AppInfo>; systemLocales(): Promise<{ locale: string; preferred: string[] }>; diagnoseNetwork(): Promise<NetDiagnosis>; uiError(e: { where: string; message: string; stack?: string }): Promise<boolean>; notify(title: string, body: string): Promise<'ok' | 'skipped' | 'error'> };
   update: {
     check(): Promise<UpdateInfo>;
     notes(from: string, same?: boolean): Promise<UpdateRelease[]>;

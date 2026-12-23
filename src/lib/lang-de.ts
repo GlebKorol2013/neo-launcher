@@ -1330,4 +1330,7 @@ export const de: Record<Key, string> = {
   "chat.react": "Reagieren",
   "chat.emoji": "Emojis",
   "coop.needLoader": "Du brauchst eine Installation mit Fabric, Quilt, Forge oder NeoForge — erstelle sie unter Versionen.",
+  "set.bg": "Im Hintergrund arbeiten",
+  "set.bgHint": "Schließen minimiert den Launcher in den Tray: Der Assistent antwortet weiter, Installationen und Downloads laufen weiter. Beenden: Rechtsklick aufs Tray-Symbol → Beenden.",
+  "ntf.assistant": "Der Assistent hat geantwortet — öffne den Launcher",
 };

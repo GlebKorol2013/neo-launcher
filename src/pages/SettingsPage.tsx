@@ -192,6 +192,7 @@ export function SettingsPage({ section }: { section: SettingsSection }) {
               </Block>
               <Block title={t('set.launch')}>
                 <Toggle checked={settings.hideOnLaunch} onChange={(v) => saveSettings({ hideOnLaunch: v })} label={t('set.hideOnLaunch')} hint={t('set.hideOnLaunchHint')} />
+                <Toggle checked={settings.bg !== false} onChange={(v) => saveSettings({ bg: v })} label={t('set.bg')} hint={t('set.bgHint')} />
                 <Toggle checked={settings.shareServer} onChange={(v) => saveSettings({ shareServer: v })} label={t('set.shareServer')} hint={t('set.shareServerHint')} />
               </Block>
               <Block title={t('set.autoRefresh')}>

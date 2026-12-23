@@ -231,7 +231,7 @@ const SAMPLE: Catalog = {
 };
 
 const DEFAULT_SETTINGS: Settings = {
-  ramMb: 4096, javaPath: '', jvmArgs: '', isolate: true, hideOnLaunch: true, shareServer: true, fullscreen: false, width: 0, height: 0,
+  ramMb: 4096, javaPath: '', jvmArgs: '', isolate: true, hideOnLaunch: true, bg: true, shareServer: true, fullscreen: false, width: 0, height: 0,
   msClientId: '', selectedAccount: '', selectedVersion: '', autoRefreshMin: 10, locale: 'auto', autoUpdate: true, betaUpdates: null, lastVersion: '', lastBuild: '', windowStart: 'maximized', installMenu: 'classic', feedAdminKey: '', cfApiKey: '',
   aiMode: 'neo', aiUrl: '', aiKey: '', aiModel: '',
 };
@@ -250,6 +250,9 @@ const mock: NeoApi = {
     },
     async uiError() {
       return false;
+    },
+    async notify() {
+      return 'skipped';
     },
     async diagnoseNetwork() {
       throw new Error(tk('demo.electronOnly'));

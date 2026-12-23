@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, dialog, Menu, Tray, nativeImage, protocol, net, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, Menu, Tray, nativeImage, protocol, net, screen, Notification } = require('electron');
 const { pathToFileURL } = require('url');
 const path = require('path');
 const fs = require('fs');
@@ -126,6 +126,10 @@ app.on('child-process-gone', (_e, details) => NetDiag.noteChildGone(details));
 
 let win = null;
 let tray = null;
+/** фоновый режим: крестик сворачивает окно в трей, приложение продолжает работать */
+let bgMode = true;
+/** настоящий выход (трей → «Выйти», Cmd+Q): окно закрывается по-настоящему */
+let quitting = false;
 let cachedLocale = 'auto';
 let startConf = {}; // настройки на момент запуска: как открыть окно
 
@@ -222,6 +226,8 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // скрытое окно работает на полную скорость: помощник в фоне не должен тупить таймеры
+      backgroundThrottling: false,
     },
   };
   if (fs.existsSync(ICON)) opts.icon = ICON;
@@ -277,6 +283,13 @@ function createWindow() {
   });
   win.on('closed', () => {
     win = null;
+  });
+  // фоновый режим: крестик прячет окно — помощник отвечает, установки и загрузки продолжаются.
+  // Без трея прятать нельзя: не останется ни окна, ни способа вернуть/закрыть приложение
+  win.on('close', (e) => {
+    if (quitting || !bgMode || !tray) return;
+    e.preventDefault();
+    win.hide();
   });
 }
 
@@ -611,12 +624,24 @@ function registerIpc() {
   handle('skins:setCape', ({ accountId, capeId }) => Auth.setCape(accountId, capeId || ''));
 
   handle('settings:get', () => store.getConfig());
+  handle('app:notify', ({ title, body } = {}) => {
+    if (win && win.isVisible() && !win.isMinimized()) return 'skipped';
+    try {
+      const n = new Notification({ title: String(title || 'Neo Launcher').slice(0, 60), body: String(body || '').slice(0, 140), icon: fs.existsSync(ICON) ? ICON : undefined, silent: false });
+      n.on('click', () => trayShow());
+      n.show();
+      return 'ok';
+    } catch {
+      return 'error';
+    }
+  });
   handle('settings:set', async (patch) => {
     const conf = await store.setConfig(patch);
     if (patch && 'locale' in patch) {
       cachedLocale = conf.locale || 'auto';
       buildTrayMenu();
     }
+    if (patch && 'bg' in patch) bgMode = conf.bg !== false;
     return conf;
   });
   handle('app:systemLocales', () => ({ locale: app.getLocale(), preferred: typeof app.getPreferredSystemLanguages === 'function' ? app.getPreferredSystemLanguages() : [] }));
@@ -775,6 +800,7 @@ app.whenReady().then(async () => {
   try {
     startConf = await store.getConfig();
     cachedLocale = startConf.locale || 'auto';
+    bgMode = startConf.bg !== false;
   } catch {
     /* настройки ещё не созданы */
   }
@@ -813,4 +839,9 @@ app.on('before-quit', (e) => {
 
 app.on('window-all-closed', () => {
   if (!isMac) app.quit();
+});
+
+// любой системный выход (Cmd+Q, app.quit из трея) закрывает окно по-настоящему
+app.on('before-quit', () => {
+  quitting = true;
 });

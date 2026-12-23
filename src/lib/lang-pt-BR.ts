@@ -1330,4 +1330,7 @@ export const ptBR: Record<Key, string> = {
   "chat.react": "Reagir",
   "chat.emoji": "Emojis",
   "coop.needLoader": "Você precisa de uma instalação com Fabric, Quilt, Forge ou NeoForge — crie em Versões.",
+  "set.bg": "Continuar em segundo plano",
+  "set.bgHint": "Fechar a janela minimiza o launcher para a bandeja: o assistente continua respondendo, instalações e downloads prosseguem. Para sair: clique direito no ícone → Sair.",
+  "ntf.assistant": "O assistente respondeu — abra o launcher",
 };

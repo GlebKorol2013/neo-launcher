@@ -1330,4 +1330,7 @@ export const tr: Record<Key, string> = {
   "chat.react": "Tepki ver",
   "chat.emoji": "Emojiler",
   "coop.needLoader": "Fabric, Quilt, Forge veya NeoForge kurulumu gerekir — Sürümler'den oluşturun.",
+  "set.bg": "Arka planda çalış",
+  "set.bgHint": "Pencereyi kapatmak başlatıcıyı sistem tepsisine küçültür: asistan yanıtlamaya devam eder, kurulumlar ve indirmeler sürer. Çıkmak için: simgeye sağ tık → Çık.",
+  "ntf.assistant": "Asistan yanıtladı — başlatıcıyı aç",
 };

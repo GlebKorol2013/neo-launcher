@@ -1330,4 +1330,7 @@ export const ja: Record<Key, string> = {
   "chat.react": "リアクション",
   "chat.emoji": "絵文字",
   "coop.needLoader": "Fabric・Quilt・Forge・NeoForge の環境が必要です。「バージョン」で作成してください。",
+  "set.bg": "バックグラウンドで動作",
+  "set.bgHint": "閉じるボタンでランチャーがトレイに格納されます:アシスタントは回答を続け、インストールとダウンロードも続行します。終了はトレイのアイコンを右クリック →「終了」。",
+  "ntf.assistant": "アシスタントが回答しました — ランチャーを開いてください",
 };

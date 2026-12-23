@@ -1330,4 +1330,7 @@ export const ptPT: Record<Key, string> = {
   "chat.react": "Reagir",
   "chat.emoji": "Emojis",
   "coop.needLoader": "Precisa de uma instalação com Fabric, Quilt, Forge ou NeoForge — crie-a em Versões.",
+  "set.bg": "Continuar em segundo plano",
+  "set.bgHint": "Fechar a janela minimiza o launcher para a bandeja: o assistente continua a responder, as instalações e transferências continuam. Para sair: clique direito no ícone → Sair.",
+  "ntf.assistant": "O assistente respondeu — abra o launcher",
 };

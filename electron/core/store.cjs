@@ -16,6 +16,8 @@ const DEFAULTS = {
   jvmArgs: '',
   isolate: true,
   hideOnLaunch: true,
+  /** фоновый режим: крестик сворачивает в трей — помощник и установки продолжают работать */
+  bg: true,
   /** друзья видят сервер / кооператив, где я играю, и могут присоединиться */
   shareServer: true,
   fullscreen: false,
@@ -90,6 +92,7 @@ async function setConfig(patch) {
   c.cfApiKey = String(c.cfApiKey || '').trim().slice(0, 200);
   if (typeof c.betaUpdates !== 'boolean') c.betaUpdates = null;
   c.shareServer = c.shareServer !== false;
+  if (typeof c.bg !== 'boolean') c.bg = true;
   if (c.aiMode !== 'custom') c.aiMode = 'neo';
   c.aiUrl = String(c.aiUrl || '').trim().slice(0, 300);
   c.aiKey = String(c.aiKey || '').trim().slice(0, 400);

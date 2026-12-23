@@ -1329,6 +1329,9 @@ export const en = {
   "chat.react": "React",
   "chat.emoji": "Emoji",
   "coop.needLoader": "You need an installation with Fabric, Quilt, Forge or NeoForge — create one in Versions.",
+  "set.bg": "Keep working in background",
+  "set.bgHint": "Closing the window hides the launcher to the tray: the assistant keeps answering, installs and downloads continue. To quit fully, right-click the tray icon → Quit.",
+  "ntf.assistant": "The assistant replied — open the launcher",
 } as const;
 
 export type Key = keyof typeof en;

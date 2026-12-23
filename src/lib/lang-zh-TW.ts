@@ -1330,4 +1330,7 @@ export const zhTW: Record<Key, string> = {
   "chat.react": "回應",
   "chat.emoji": "表情",
   "coop.needLoader": "需要 Fabric、Quilt、Forge 或 NeoForge 實例——請在「版本」中建立。",
+  "set.bg": "背景執行",
+  "set.bgHint": "關閉視窗時啟動器收納到系統列：助理繼續回答，安裝與下載繼續進行。完全結束：右鍵系統列圖示 → 結束。",
+  "ntf.assistant": "助理已回覆 — 開啟啟動器",
 };

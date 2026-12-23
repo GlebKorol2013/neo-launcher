@@ -1330,4 +1330,7 @@ export const zhCN: Record<Key, string> = {
   "chat.react": "回应",
   "chat.emoji": "表情",
   "coop.needLoader": "需要 Fabric、Quilt、Forge 或 NeoForge 实例——请在“版本”中创建。",
+  "set.bg": "后台运行",
+  "set.bgHint": "关闭窗口时启动器收纳到托盘：助手继续回答，安装与下载继续进行。完全退出：右键托盘图标 → 退出。",
+  "ntf.assistant": "助手已回复 — 打开启动器",
 };

@@ -1330,4 +1330,7 @@ export const ko: Record<Key, string> = {
   "chat.react": "반응",
   "chat.emoji": "이모지",
   "coop.needLoader": "Fabric, Quilt, Forge 또는 NeoForge 설치가 필요합니다 — '버전'에서 만드세요.",
+  "set.bg": "백그라운드에서 실행",
+  "set.bgHint": "창을 닫으면 런처가 트레이로 최소화됩니다: 어시스턴트는 계속 답하고, 설치와 다운로드도 진행됩니다. 완전 종료는 트레이 아이콘 우클릭 → 종료.",
+  "ntf.assistant": "어시스턴트가 답했습니다 — 런처를 여세요",
 };

@@ -1330,4 +1330,7 @@ export const nl: Record<Key, string> = {
   "chat.react": "Reageren",
   "chat.emoji": "Emoji's",
   "coop.needLoader": "Je hebt een installatie met Fabric, Quilt, Forge of NeoForge nodig — maak die aan bij Versies.",
+  "set.bg": "Op de achtergrond werken",
+  "set.bgHint": "Sluiten minimaliseert de launcher naar het systeemvak: de assistent blijft antwoorden, installaties en downloads gaan door. Afsluiten: rechtermuisklik op het pictogram → Afsluiten.",
+  "ntf.assistant": "De assistent heeft geantwoord — open de launcher",
 };
