@@ -789,7 +789,13 @@ function ActionsCard({ actions, answering, onRun, onCancel, onOpenInstall, onLau
   const bundleMods = bundle ? actions.filter((a) => a.bundle === bundle.bundle && a.kind === 'content' && a.state !== 'cancelled').length : 0;
   const [all, setAll] = useState(false);
   const FOLD = 8;
-  const rows = bundle && !all && actions.length > FOLD + 1 ? actions.slice(0, FOLD) : actions;
+  // своя сборка: весь список модов показываем сразу и держим во время установки;
+  // когда всё готово — сворачиваем автоматически, остаются сборка и кнопка.
+  // Ошибка установки держит список раскрытым: видно, какой мод не встал
+  const long = !!bundle && actions.length > FOLD + 1;
+  const busy = plannedN + runningN > 0;
+  const expanded = !long || busy || failed > 0 || all;
+  const rows = expanded ? actions : actions.filter((a) => a.kind === 'create' || a.kind === 'pack');
   return (
     <div className={cn('panel mt-3 overflow-hidden', plannedN ? 'border-neo-accent/50 shadow-[0_0_14px_rgba(52,240,176,0.12)]' : '')}>
       <div className="flex items-center gap-2 border-b-2 border-[#0f1012] bg-black/20 px-3 py-2">
@@ -822,7 +828,7 @@ function ActionsCard({ actions, answering, onRun, onCancel, onOpenInstall, onLau
           </div>
           )
         )}
-        {bundle && actions.length > FOLD + 1 && (
+        {long && (
           <button type="button" onClick={() => setAll((v) => !v)} className="no-drag flex w-full items-center justify-center gap-1.5 px-3 py-1.5 text-[11.5px] text-slate-400 transition hover:bg-white/[0.04] hover:text-white">
             <PixelIcon name={all ? 'chevron' : 'chevronR'} className="h-2.5 w-2.5" />
             {all ? t('ai.act.showLess') : t('ai.act.showAll', { n: actions.length })}
@@ -830,7 +836,7 @@ function ActionsCard({ actions, answering, onRun, onCancel, onOpenInstall, onLau
         )}
       </div>
       {!answering && (plannedN > 0 || (failed > 0 && !runningN) || created.length > 0 || fixedDone) && (
-        <div className="flex flex-wrap items-center gap-2 border-t-2 border-[#0f1012] bg-black/10 px-3 py-2">
+        <div className={cn('flex flex-wrap items-center gap-2 border-t-2 border-[#0f1012] bg-black/10 px-3 py-2', bundle && 'justify-end')}>
           {plannedN > 0 && (
             <>
               <Button variant="primary" size="sm" onClick={onRun} disabled={runningN > 0}>
