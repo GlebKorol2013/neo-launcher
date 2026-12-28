@@ -5,7 +5,7 @@ import { useI18n } from '../lib/i18n';
 import type { ChatMsg } from '../lib/types';
 import { Button, Modal } from './ui';
 import { PixelIcon } from './pixel';
-import { UserIcon, REACT_EMOJI } from './usericons';
+import { UserIcon, REACT_EMOJI, PICKER_EMOJI } from './usericons';
 import { Head } from '../pages/FeedPage';
 import { cn } from '../utils/cn';
 
@@ -27,7 +27,8 @@ function EmojiText({ text }: { text: string }) {
       {parts.map((p, i) => {
         const m = /^:([a-z]+):$/.exec(p);
         if (m && REACT_EMOJI[m[1]]) {
-          return <img key={i} src={REACT_EMOJI[m[1]]} alt="" width={32} height={32} className="mx-0.5 inline-block align-[-10px]" style={{ imageRendering: 'pixelated' }} draggable={false} />;
+          // инлайн-стиль вместо одних классов: ничто из глобального CSS не сможет вытолкнуть эмодзи из строки текста
+          return <img key={i} src={REACT_EMOJI[m[1]]} alt="" width={32} height={32} className="mx-0.5" style={{ imageRendering: 'pixelated', display: 'inline-block', verticalAlign: '-10px' }} draggable={false} />;
         }
         return <span key={i}>{p}</span>;
       })}
@@ -73,18 +74,30 @@ function useChatMedia(id?: string, parts?: number) {
 function ChatImage({ m, onOpen }: { m: ChatMsg; onOpen: () => void }) {
   const { t } = useI18n();
   const { src, failed } = useChatMedia(m.mid, m.parts);
-  if (failed) return <div className="text-[12px] text-rose-300">{t('chat.mediaErr')}</div>;
+  const [bad, setBad] = useState(false);
+  if (failed || (src && bad)) return <div className="px-1.5 py-1 text-[12px] text-rose-300">{t('chat.mediaErr')}</div>;
   if (!src) return <div className="h-24 w-40 animate-pulse bg-[#1a1c1e]" />;
-  return <img src={src} alt="" onClick={onOpen} className="max-h-64 max-w-[260px] cursor-pointer border-2 border-[#0f1012]" />;
+  // как в Telegram: пузырь обнимает картинку с маленьким отступом, но огромные по разрешению
+  // показываются уменьшенными (дальше — по клику на весь экран)
+  return (
+    <img
+      src={src}
+      alt=""
+      onError={() => setBad(true)}
+      onClick={onOpen}
+      className="block max-h-56 max-w-full cursor-pointer bg-[#0f1012] object-contain"
+    />
+  );
 }
 
 function VoiceBubble({ m }: { m: ChatMsg }) {
   const { src, failed } = useChatMedia(m.mid, m.parts);
-  if (failed) return <FailText />;
+  const [bad, setBad] = useState(false);
+  if (failed || (src && bad)) return <FailText />;
   if (!src) return <div className="h-9 w-44 animate-pulse bg-[#1a1c1e]" />;
   return (
     <div className="flex items-center gap-2">
-      <audio src={src} controls preload="metadata" className="h-9 w-44 max-w-full" />
+      <audio src={src} controls preload="metadata" onError={() => setBad(true)} className="h-9 w-44 max-w-full" />
       {!!m.dur && <span dir="ltr" className="shrink-0 font-pixel text-[10px] text-slate-400">{fmtSec(m.dur)}</span>}
     </div>
   );
@@ -92,14 +105,15 @@ function VoiceBubble({ m }: { m: ChatMsg }) {
 
 function AudioBubble({ m }: { m: ChatMsg }) {
   const { src, failed } = useChatMedia(m.mid, m.parts);
-  if (failed) return <FailText />;
+  const [bad, setBad] = useState(false);
+  if (failed || (src && bad)) return <FailText />;
   if (!src) return <div className="h-9 w-56 animate-pulse bg-[#1a1c1e]" />;
   return (
     <div className="max-w-[280px]">
       <div className="mb-1 truncate text-[12px] text-slate-300">
         <PixelIcon name="file" className="me-1 inline h-3 w-3 align-[-2px]" /> {m.name || 'audio'}
       </div>
-      <audio src={src} controls preload="metadata" className="h-9 w-56 max-w-full" />
+      <audio src={src} controls preload="metadata" onError={() => setBad(true)} className="h-9 w-56 max-w-full" />
     </div>
   );
 }
@@ -115,7 +129,12 @@ async function shrinkImage(file: File): Promise<{ dataUrl: string; w: number; h:
   try {
     const img = new Image();
     img.src = url;
-    await img.decode();
+    try {
+      await img.decode();
+    } catch {
+      // битый файл или формат, который браузер не понимает (например, HEIC с айфона)
+      throw new Error('⟦feed.e.img_type⟧');
+    }
     let w = img.naturalWidth;
     let h = img.naturalHeight;
     const k = Math.min(1, 1280 / w, 1280 / h);
@@ -474,7 +493,7 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
   };
 
   const del = async (m: ChatMsg) => {
-    if (!window.confirm(t('chat.delAsk'))) return;
+    if (!(await app.confirm(t('chat.delAsk')))) return;
     try {
       await api.chat.del({ user: friend.id, id: m.id });
       setMsgs((p) => p.map((x) => (x.id === m.id ? { ...x, kind: 'del' as const } : x)));
@@ -489,11 +508,14 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
     const el = inputRef.current;
     const start = el && el.selectionStart !== null ? el.selectionStart : text.length;
     const end = el && el.selectionEnd !== null ? el.selectionEnd : text.length;
-    const next = text.slice(0, start) + token + text.slice(end);
+    // эмодзи встаёт вплотную к буквам: при вставке в конец отрезаем хвостовые пробелы/переводы строк
+    const atEnd = start >= text.length && end >= text.length;
+    const next = atEnd ? text.replace(/\s+$/, '') + token : text.slice(0, start) + token + text.slice(end);
+    const pos = (atEnd ? next.length : start + token.length);
     onType(next);
     requestAnimationFrame(() => {
       el?.focus();
-      el?.setSelectionRange(start + token.length, start + token.length);
+      el?.setSelectionRange(pos, pos);
     });
   };
 
@@ -598,13 +620,17 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
   };
 
   const pickImg = async (f?: File | null) => {
+    imgInput.current && (imgInput.current.value = '');
     if (!f) return;
-    if (!/^image\/(png|jpeg|webp)$/.test(f.type)) return;
     setBusyMedia('img');
     try {
+      // любые картинки, которые понимает браузер (gif — первый кадр); что не декодируется — понятная ошибка
+      if (!/^image\//.test(f.type || '')) throw new Error('⟦feed.e.img_type⟧');
       const d = await shrinkImage(f);
       const up = await api.chat.uploadMedia({ dataUrl: d.dataUrl, kind: 'img', w: d.w, h: d.h });
       const r = await api.chat.send({ user: friend.id, kind: 'img', mid: up.upload });
+      // своя картинка — сразу в локальный кэш: открывается мгновенно, без скачивания с сервера
+      void api.feed.remember({ id: r.msg.mid || '', dataUrl: d.dataUrl }).catch(() => {});
       setNearBottom(true);
       merge([r.msg]);
     } catch (e) {
@@ -614,6 +640,7 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
   };
 
   const pickAudio = async (f?: File | null) => {
+    audioInput.current && (audioInput.current.value = '');
     if (!f) return;
     setBusyMedia('audio');
     try {
@@ -719,16 +746,16 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
                 <>
                   <div className="fixed inset-0 z-30" onClick={() => setPicker(0)} />
                   <div className={cn('absolute -top-1.5 z-40 flex gap-0.5 border-2 border-[#0f1012] bg-[#191a1c] p-1 shadow-[0_6px_16px_rgba(0,0,0,0.55)]', m.mine ? 'right-2' : 'left-2')} data-chat-picker>
-                    {Object.entries(REACT_EMOJI).map(([name, png]) => (
+                    {PICKER_EMOJI.map((name) => (
                       <button key={name} title={name} onClick={() => void react(m, name)} className="no-drag p-0.5 transition hover:scale-110 hover:bg-white/10">
-                        <img src={png} alt="" width={32} height={32} style={{ imageRendering: 'pixelated' }} draggable={false} />
+                        <img src={REACT_EMOJI[name]} alt="" width={32} height={32} style={{ imageRendering: 'pixelated' }} draggable={false} />
                       </button>
                     ))}
                   </div>
                 </>
               )}
               <div className="relative">
-                <div className={cn('max-w-[85%] border-2 border-[#0f1012] px-2.5 py-1.5', m.mine ? 'bg-[#1f3d33]' : 'bg-[#2f3033]')}>
+                <div className={cn('max-w-[85%] border-2 border-[#0f1012]', m.kind === 'img' ? 'max-w-[280px] p-1' : 'px-2.5 py-1.5', m.mine ? 'bg-[#1f3d33]' : 'bg-[#2f3033]')}>
                   {m.kind === 'text' && (
                     <div className="selectable whitespace-pre-wrap break-words text-[13px] text-slate-100">
                       <EmojiText text={m.text || ''} />
@@ -797,6 +824,12 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
           }}
           className="relative border-t-2 border-[#0f1012] bg-[#242528] px-2.5 py-2.5"
         >
+          {/* видно, что файл уходит, — «не понятно, прикрепилось или нет» больше не бывает */}
+          {(busyMedia === 'img' || busyMedia === 'audio' || busyMedia === 'voice') && (
+            <div className="pb-1.5 text-[11.5px] font-semibold text-neo-accent" data-chat-uploading>
+              {t(busyMedia === 'img' ? 'chat.upImg' : 'chat.upAudio')}
+            </div>
+          )}
           <div className="flex items-end gap-1.5">
             <button
               type="button"
@@ -859,7 +892,7 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
               <>
                 <div className="fixed inset-0 z-30" onClick={() => setEmojiOpen(false)} />
                 <div
-                  className="absolute bottom-12 right-2 z-40 flex gap-1 border-2 border-[#0f1012] bg-[#191a1c] p-1.5 shadow-[0_6px_16px_rgba(0,0,0,0.55)]"
+                  className="absolute bottom-12 right-2 z-40 grid max-h-[232px] w-[312px] grid-cols-8 gap-0.5 overflow-y-auto border-2 border-[#0f1012] bg-[#191a1c] p-1.5 shadow-[0_6px_16px_rgba(0,0,0,0.55)]"
                   data-chat-emoji-panel
                 >
                   {Object.entries(REACT_EMOJI).map(([name, png]) => (
@@ -874,7 +907,7 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
         </form>
       )}
 
-      <input ref={imgInput} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => void pickImg(e.target.files?.[0])} />
+      <input ref={imgInput} type="file" accept="image/*" className="hidden" onChange={(e) => void pickImg(e.target.files?.[0])} />
       <input ref={audioInput} type="file" accept="audio/*" className="hidden" onChange={(e) => void pickAudio(e.target.files?.[0])} />
 
       {/* картинка на весь экран */}

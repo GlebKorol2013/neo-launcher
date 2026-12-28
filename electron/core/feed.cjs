@@ -16,6 +16,8 @@ const AI = require('./assistant.cjs');
 const crypto = require('crypto');
 
 const PART = 12 * 1024;
+/** свои загрузки режем на куски вдвое меньше: тела по 12+ КБ на пути к Cloudflare из России доезжают не всегда */
+const PART_UPLOAD = 6 * 1024;
 
 function base() {
   const b = AI.serverUrl();
@@ -110,6 +112,21 @@ async function raw(body, attempt = 0, soft = false) {
   }
 }
 
+/** сбой, который имеет смысл повторить: сеть или таймаут; ошибки сервера (feed.*) детерминированные */
+const transient = (e) => U.isNetworkError(e) || U.isTimeout(e) || e.i18nKey === 'err.timeout';
+
+/** call с тихими повторами при сетевых сбоях */
+async function callRetry(body, tries = 3) {
+  for (let t = 0; ; t++) {
+    try {
+      return await call(body);
+    } catch (e) {
+      if (t >= tries - 1 || !transient(e)) throw e;
+      await U.sleep(800 * (t + 1));
+    }
+  }
+}
+
 /** Небольшой запрос новым соединением (без keep-alive): GET куска картинки или POST куска загрузки */
 function fresh(url, { method = 'GET', headers = {}, body = null } = {}) {
   return new Promise((resolve, reject) => {
@@ -160,7 +177,7 @@ function sniffMime(b) {
 
 async function image({ id, parts }) {
   id = String(id || '').replace(/[^a-f0-9]/g, '').slice(0, 20);
-  parts = Math.max(1, Math.min(60, Number(parts) | 0));
+  parts = Math.max(1, Math.min(700, Number(parts) | 0));
   if (!id) throw U.err('feed.failed', { reason: 'bad image' });
   const file = path.join(cacheDir(), `${id}.img`);
   try {
@@ -176,7 +193,7 @@ async function image({ id, parts }) {
     let next = 0;
     // три куска одновременно
     await Promise.all(
-      Array.from({ length: Math.min(3, parts) }, async () => {
+      Array.from({ length: Math.min(6, parts) }, async () => {
         while (next < parts) {
           const i = next++;
           out[i] = await withRetry(async () => {
@@ -206,37 +223,48 @@ async function sendParts(start, buf, onProgress) {
   const hdr = await headers();
   const parts = Number(start.parts) || Math.ceil(buf.length / PART);
   const size = Number(start.part) || PART;
-  for (let i = 0; i < parts; i++) {
-    const data = buf.subarray(i * size, (i + 1) * size).toString('base64');
-    // «rate» (старый сервер без послабления для кусков): ждём скольжения минутного окна, а не долбимся впустую
-    let rate = false;
-    let lastErr = null;
-    let ok = false;
-    for (let t = 0; t < 5 && !ok; t++) {
-      try {
-        const body = zlib.gzipSync(Buffer.from(JSON.stringify({ op: 'part', upload: start.upload, idx: i, data })));
-        const r = await fresh(`${b0}/v1/feed`, { method: 'POST', headers: { ...hdr, 'Content-Type': 'application/octet-stream', 'X-Neo-Body': 'gzip' }, body });
-        let d = {};
+  let next = 0;
+  let done = 0;
+  const worker = async () => {
+    while (next < parts) {
+      const i = next++;
+      const data = buf.subarray(i * size, (i + 1) * size).toString('base64');
+      // «rate» (старый сервер без послабления для кусков): ждём скольжения минутного окна, а не долбимся впустую
+      let rate = false;
+      let lastErr = null;
+      let ok = false;
+      for (let t = 0; t < 5 && !ok; t++) {
         try {
-          d = JSON.parse(zlib.gunzipSync(r.body).toString('utf8'));
-        } catch {
-          /* не JSON */
+          const body = zlib.gzipSync(Buffer.from(JSON.stringify({ op: 'part', upload: start.upload, idx: i, data })));
+          const r = await fresh(`${b0}/v1/feed`, { method: 'POST', headers: { ...hdr, 'Content-Type': 'application/octet-stream', 'X-Neo-Body': 'gzip' }, body });
+          let d = {};
+          try {
+            d = JSON.parse(zlib.gunzipSync(r.body).toString('utf8'));
+          } catch {
+            /* не JSON */
+          }
+          rate = d.error === 'rate';
+          if (r.status !== 200 || !d.ok) throw U.err('feed.failed', { reason: String(d.error || `HTTP ${r.status}`) });
+          ok = true;
+        } catch (e) {
+          lastErr = e;
+          if (t < 4) await U.sleep(rate ? 6100 : 400 * (t + 1));
         }
-        rate = d.error === 'rate';
-        if (r.status !== 200 || !d.ok) throw U.err('feed.failed', { reason: String(d.error || `HTTP ${r.status}`) });
-        ok = true;
-      } catch (e) {
-        lastErr = e;
-        if (t < 4) await U.sleep(rate ? 6100 : 400 * (t + 1));
+      }
+      if (!ok) throw lastErr;
+      done++;
+      try {
+        if (onProgress) onProgress(done, parts);
+      } catch {
+        /* окно закрылось — не важно */
       }
     }
-    if (!ok) throw lastErr;
-    try {
-      if (onProgress) onProgress(i + 1, parts);
-    } catch {
-      /* окно закрылось — не важно */
-    }
-  }
+  };
+  // четыре куска одновременно: медиа из десятков мелких кусков больше не едет по одному
+  const runners = Array.from({ length: Math.min(4, parts) }, () => worker().catch((e) => e));
+  const results = await Promise.all(runners);
+  const firstErr = results.find((x) => x instanceof Error);
+  if (firstErr) throw firstErr;
 }
 
 /** Загрузка картинки (data:URL JPEG/PNG, уже уменьшенной в окне) → id загрузки для поста */
@@ -244,7 +272,7 @@ async function upload({ dataUrl, w, h }, onProgress) {
   const m = /^data:image\/(jpeg|png);base64,(.+)$/.exec(String(dataUrl || ''));
   if (!m) throw U.err('feed.e.img_type');
   const buf = Buffer.from(m[2], 'base64');
-  const start = await call({ op: 'upload', size: buf.length, w: Number(w) | 0, h: Number(h) | 0 });
+  const start = await callRetry({ op: 'upload', size: buf.length, w: Number(w) | 0, h: Number(h) | 0, partSize: PART_UPLOAD });
   await sendParts(start, buf, onProgress);
   // своя картинка — сразу в кэш (после публикации не качается заново)
   return { upload: start.upload, size: buf.length };
@@ -261,7 +289,7 @@ async function uploadMedia({ dataUrl, kind, name, w, h, dur }) {
   const want = String(kind) === 'img' ? 'img' : 'voice';
   if ((want === 'img') !== isImg) throw U.err('feed.e.img_type');
   const buf = Buffer.from(m[3], 'base64');
-  const start = await call({ op: 'upload', size: buf.length, w: isImg ? Number(w) | 0 : 0, h: isImg ? Number(h) | 0 : 0, voice: !isImg });
+  const start = await callRetry({ op: 'upload', size: buf.length, w: isImg ? Number(w) | 0 : 0, h: isImg ? Number(h) | 0 : 0, voice: !isImg, partSize: PART_UPLOAD });
   await sendParts(start, buf);
   return { upload: start.upload, size: buf.length, kind: want, dur: Math.max(0, Math.min(3600, Number(dur) | 0)), name: String(name || '').slice(0, 100) };
 }

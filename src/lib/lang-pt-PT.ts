@@ -1333,4 +1333,6 @@ export const ptPT: Record<Key, string> = {
   "set.bg": "Continuar em segundo plano",
   "set.bgHint": "Fechar a janela minimiza o launcher para a bandeja: o assistente continua a responder, as instalações e transferências continuam. Para sair: clique direito no ícone → Sair.",
   "ntf.assistant": "O assistente respondeu — abra o launcher",
+  "chat.upImg": "A enviar imagem…",
+  "chat.upAudio": "A enviar áudio…",
 };

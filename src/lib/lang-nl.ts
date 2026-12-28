@@ -1333,4 +1333,6 @@ export const nl: Record<Key, string> = {
   "set.bg": "Op de achtergrond werken",
   "set.bgHint": "Sluiten minimaliseert de launcher naar het systeemvak: de assistent blijft antwoorden, installaties en downloads gaan door. Afsluiten: rechtermuisklik op het pictogram → Afsluiten.",
   "ntf.assistant": "De assistent heeft geantwoord — open de launcher",
+  "chat.upImg": "Afbeelding verzenden…",
+  "chat.upAudio": "Audio verzenden…",
 };

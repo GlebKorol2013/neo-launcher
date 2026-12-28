@@ -1,12 +1,12 @@
 /**
  * Своя сборка помощника (build_modpack): тема из описания пользователя → поиск модов на Modrinth,
- * уникальное название и иконка (рисунки пользователя: creeper / zombie / cow / golden_apple).
+ * уникальное название и иконка (рисунки пользователя: creeper / zombie / sheep / golden_apple).
  * Нейросеть часто предлагает одни и те же моды «по памяти» — поэтому часть модов лаунчер подбирает сам
  * по теме, с долей случайности: две сборки на одну тему получаются разными.
  */
 import type { InstalledVersion } from './types';
 
-export const PACK_ICONS = ['creeper', 'zombie', 'cow', 'golden_apple'] as const;
+export const PACK_ICONS = ['creeper', 'zombie', 'sheep', 'golden_apple'] as const;
 export type PackIcon = (typeof PACK_ICONS)[number];
 
 /** Категории модов Modrinth, которые подходят для темы сборки */
@@ -31,10 +31,10 @@ const THEMES: Theme[] = [
   { re: /приключ|adventure|исследов|explor|путешеств|travel/i, q: ['exploration', 'structures'], cat: ['adventure', 'worldgen'], icon: 'creeper' },
   { re: /данж|подземел|dungeon|лут|loot|сокровищ|treasure/i, q: ['dungeons', 'loot'], cat: ['adventure'], icon: 'golden_apple' },
   { re: /техн|механ|завод|фабрик|автомат|tech|machine|industr|factory|create/i, q: ['technology', 'automation'], cat: ['technology', 'storage'], icon: 'creeper' },
-  { re: /ферм|фермер|урожа|еда|готов|кулинар|кухн|farm|food|cook|crop|harvest/i, q: ['farming', 'cooking'], cat: ['food'], icon: 'cow' },
-  { re: /живот|звер|питом|animal|pet|wildlife|фаун/i, q: ['animals', 'wildlife'], cat: ['mobs'], icon: 'cow' },
-  { re: /уют|cozy|спокой|chill|relax|деревн|village|жител/i, q: ['cozy', 'villagers'], cat: ['decoration', 'food'], icon: 'cow' },
-  { re: /строит|декор|мебел|build|decor|furniture|архитект/i, q: ['furniture', 'building'], cat: ['decoration'], icon: 'cow' },
+  { re: /ферм|фермер|урожа|еда|готов|кулинар|кухн|farm|food|cook|crop|harvest/i, q: ['farming', 'cooking'], cat: ['food'], icon: 'sheep' },
+  { re: /живот|звер|питом|animal|pet|wildlife|фаун/i, q: ['animals', 'wildlife'], cat: ['mobs'], icon: 'sheep' },
+  { re: /уют|cozy|спокой|chill|relax|деревн|village|жител/i, q: ['cozy', 'villagers'], cat: ['decoration', 'food'], icon: 'sheep' },
+  { re: /строит|декор|мебел|build|decor|furniture|архитект/i, q: ['furniture', 'building'], cat: ['decoration'], icon: 'sheep' },
   { re: /биом|мир|генерац|природ|biome|world ?gen|terrain|nature|ландшафт/i, q: ['biomes', 'terrain'], cat: ['worldgen'], icon: 'creeper' },
   { re: /космос|планет|ракет|space|planet|rocket/i, q: ['space', 'planets'], cat: ['technology', 'adventure'], icon: 'creeper' },
   { re: /оруж|бой|битв|меч|воен|weapon|combat|sword|gun|war/i, q: ['weapons', 'combat'], cat: ['equipment'], icon: 'creeper' },

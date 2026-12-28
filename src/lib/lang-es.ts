@@ -1333,4 +1333,6 @@ export const es: Record<Key, string> = {
   "set.bg": "Seguir en segundo plano",
   "set.bgHint": "Cerrar la ventana minimiza el launcher a la bandeja: el asistente sigue respondiendo, las instalaciones y descargas continúan. Para salir: clic derecho en el icono → Salir.",
   "ntf.assistant": "El asistente respondió — abre el launcher",
+  "chat.upImg": "Enviando imagen…",
+  "chat.upAudio": "Enviando audio…",
 };

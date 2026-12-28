@@ -295,7 +295,9 @@ export function FriendsPage() {
                   </button>
                   <button
                     title={t('fr.remove')}
-                    onClick={() => window.confirm(t('fr.removeAsk', { name: f.name })) && act('r' + f.id, { op: 'friend_remove', user: f.id })}
+                    onClick={async () => {
+                      if (await app.confirm(t('fr.removeAsk', { name: f.name }))) act('r' + f.id, { op: 'friend_remove', user: f.id });
+                    }}
                     className="no-drag flex h-8 w-8 items-center justify-center border-2 border-[#404246] text-slate-500 hover:border-rose-500/60 hover:text-rose-300"
                   >
                     <PixelIcon name="x" className="h-3 w-3" />

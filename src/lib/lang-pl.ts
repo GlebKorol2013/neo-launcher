@@ -1333,4 +1333,6 @@ export const pl: Record<Key, string> = {
   "set.bg": "Działaj w tle",
   "set.bgHint": "Zamknięcie okna zwija launchera do zasobnika: asystent dalej odpowiada, instalacje i pobieranie trwają. Wyjście: kliknij prawym przyciskiem ikonę → Zakończ.",
   "ntf.assistant": "Asystent odpowiedział — otwórz launchera",
+  "chat.upImg": "Wysyłanie obrazka…",
+  "chat.upAudio": "Wysyłanie audio…",
 };

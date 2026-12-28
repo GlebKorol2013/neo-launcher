@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from './api';
-import { tk } from './i18n';
+import { t, tk } from './i18n';
+import { Button } from '../components/ui';
 import type { Account, AppInfo, Catalog, GameState, InstallProgress, InstallRequest, InstalledVersion, Settings, SkinEntry } from './types';
 
 export interface Toast {
@@ -27,6 +28,8 @@ interface Ctx {
   account: Account | null;
   version: InstalledVersion | null;
   notify: (text: string, kind?: Toast['kind']) => void;
+  /** подтверждение в стиле лаунчера (вместо системного окна): yes — текст кнопки действия, по умолчанию «Удалить» */
+  confirm: (text: string, yes?: string) => Promise<boolean>;
   dismissToast: (id: number) => void;
   refreshCatalog: (force?: boolean) => Promise<void>;
   refreshInstalled: () => Promise<void>;
@@ -78,6 +81,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === 'error' ? 8000 : 4500);
   }, []);
   const dismissToast = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+
+  /* подтверждение вместо window.confirm: системное окно не подкрашивается и выбивается из стиля */
+  const [ask, setAsk] = useState<{ text: string; yes: string; resolve: (v: boolean) => void } | null>(null);
+  const confirm = useCallback(
+    (text: string, yes = t('common.delete')) =>
+      new Promise<boolean>((resolve) => setAsk({ text, yes, resolve })),
+    [],
+  );
+  const answer = useCallback((v: boolean) => {
+    setAsk((a) => {
+      a?.resolve(v);
+      return null;
+    });
+  }, []);
+  useEffect(() => {
+    if (!ask) return;
+    const h = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') answer(false);
+      if (e.key === 'Enter') answer(true);
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [ask, answer]);
 
   const refreshInstalled = useCallback(async () => setInstalled(await api.installed.list()), []);
   const refreshAccounts = useCallback(async () => setAccounts(await api.accounts.list()), []);
@@ -250,8 +276,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value: Ctx = {
     ready, info, settings, catalog, catalogLoading, catalogError, newVersions, installed, accounts, skins, installs, game, logs, toasts,
-    account, version, notify, dismissToast, refreshCatalog, refreshInstalled, refreshAccounts, refreshSkins, setAccounts, setSkins, setInstalled,
+    account, version, notify, confirm, dismissToast, refreshCatalog, refreshInstalled, refreshAccounts, refreshSkins, setAccounts, setSkins, setInstalled,
     installVersion, removeVersion, saveSettings, launch, killGame, clearLogs, dismissCrash,
   };
-  return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
+  return (
+    <AppCtx.Provider value={value}>
+      {children}
+      {ask && (
+        <div className="fade fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-6" onMouseDown={() => answer(false)}>
+          <div className="pop panel no-drag w-full max-w-sm p-5 shadow-[8px_8px_0_rgba(0,0,0,0.5)]" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="mb-4 text-[13px] leading-relaxed text-slate-100">{ask.text}</div>
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => answer(false)}>
+                {t('common.cancel')}
+              </Button>
+              <Button variant="danger" onClick={() => answer(true)}>
+                {ask.yes}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </AppCtx.Provider>
+  );
 }

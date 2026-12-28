@@ -8,11 +8,11 @@ import { BlockIcon, PixelIcon, ProjIcon, Sprite } from './pixel';
 import { SPRITES, type SpriteName } from './sprites';
 import creeper from '../assets/inst-icons/creeper.png';
 import zombie from '../assets/inst-icons/zombie.png';
-import cow from '../assets/inst-icons/cow.png';
+import sheep from '../assets/inst-icons/sheep.png';
 import goldenApple from '../assets/inst-icons/golden_apple.png';
 
 /** Иконки помощника для своих сборок (рисунки пользователя 16×16 — как есть) */
-export const NEO_ICONS: Record<string, string> = { creeper, zombie, cow, golden_apple: goldenApple };
+export const NEO_ICONS: Record<string, string> = { creeper, zombie, sheep, golden_apple: goldenApple };
 export const NEO_ICON_IDS = Object.keys(NEO_ICONS);
 
 const BLOCKS: Loader[] = ['vanilla', 'fabric', 'quilt', 'forge', 'neoforge', 'optifine'];
@@ -24,7 +24,9 @@ export const instTitle = (v: Pick<InstalledVersion, 'id' | 'title'> | null | und
 
 /** Одна иконка по её коду (без установки) */
 export function IconView({ icon, size = 32, loader, className }: { icon?: string; size?: number; loader?: Loader; className?: string }) {
-  const [kind, name] = icon ? [icon.slice(0, icon.indexOf(':')), icon.slice(icon.indexOf(':') + 1)] : ['', ''];
+  const [kind, rawName] = icon ? [icon.slice(0, icon.indexOf(':')), icon.slice(icon.indexOf(':') + 1)] : ['', ''];
+  // старые установки звали овцу «cow» (рисунок лежал под чужим именем) — узнаём её по-новому
+  const name = kind === 'neo' && rawName === 'cow' ? 'sheep' : rawName;
   const px = { width: size, height: size, imageRendering: 'pixelated' as const };
   if (kind === 'neo' && NEO_ICONS[name]) return <img src={NEO_ICONS[name]} alt="" draggable={false} style={px} className={cn('shrink-0', className)} />;
   if (kind === 'file' && name) return <img src={`neo-media://icon/${encodeURIComponent(name)}`} alt="" draggable={false} style={px} className={cn('shrink-0 object-cover', className)} />;

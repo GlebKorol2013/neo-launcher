@@ -235,7 +235,7 @@ function PostCard({ post, me, admin, mod, onChange, onTag, onUser, pinned, onPin
     }
   };
   const remove = async () => {
-    if (!window.confirm(t('feed.deleteAsk'))) return;
+    if (!(await app.confirm(t('feed.deleteAsk')))) return;
     try {
       await api.feed.call({ op: 'delete', id: post.id });
       onChange(null);

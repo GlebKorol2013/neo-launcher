@@ -1333,4 +1333,6 @@ export const de: Record<Key, string> = {
   "set.bg": "Im Hintergrund arbeiten",
   "set.bgHint": "Schließen minimiert den Launcher in den Tray: Der Assistent antwortet weiter, Installationen und Downloads laufen weiter. Beenden: Rechtsklick aufs Tray-Symbol → Beenden.",
   "ntf.assistant": "Der Assistent hat geantwortet — öffne den Launcher",
+  "chat.upImg": "Bild wird gesendet…",
+  "chat.upAudio": "Audio wird gesendet…",
 };

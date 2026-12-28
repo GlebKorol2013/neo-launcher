@@ -5,14 +5,12 @@ import { Badge, Button, Modal, Plate, Strip, Toggle } from './ui';
 import type { FeedMe, FeedTg, TgError } from '../lib/types';
 import type { Page } from '../App';
 import { useI18n, type Key } from '../lib/i18n';
+import { cn } from '../utils/cn';
+import telegramPng from '../assets/ui/telegram.png';
 
-/** бумажный самолётик Telegram (пиксельный) */
+/** иконка Telegram (рисунок пользователя 32×32 — как есть) */
 export function TgIcon({ className = 'h-4 w-4' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 16 16" className={className} shapeRendering="crispEdges" aria-hidden>
-      <path fill="currentColor" d="M14 2h1v2h-1v3h-1v3h-1v3h-1v1h-1v-1H9v-1H8v-1H7v1H6v1H5v-3h1V9h1V8h1V7h1V6h1V5H9v1H8v1H7v1H6v1H4V8H2V7H1V6h2V5h3V4h3V3h3V2h2z" />
-    </svg>
-  );
+  return <img src={telegramPng} alt="" className={cn('pixelated', className)} aria-hidden />;
 }
 
 const ERR: Record<TgError, Key> = {

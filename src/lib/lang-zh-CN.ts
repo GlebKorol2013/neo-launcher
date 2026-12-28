@@ -1333,4 +1333,6 @@ export const zhCN: Record<Key, string> = {
   "set.bg": "后台运行",
   "set.bgHint": "关闭窗口时启动器收纳到托盘：助手继续回答，安装与下载继续进行。完全退出：右键托盘图标 → 退出。",
   "ntf.assistant": "助手已回复 — 打开启动器",
+  "chat.upImg": "正在发送图片…",
+  "chat.upAudio": "正在发送音频…",
 };

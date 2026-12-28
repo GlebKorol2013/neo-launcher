@@ -1333,4 +1333,6 @@ export const zhTW: Record<Key, string> = {
   "set.bg": "背景執行",
   "set.bgHint": "關閉視窗時啟動器收納到系統列：助理繼續回答，安裝與下載繼續進行。完全結束：右鍵系統列圖示 → 結束。",
   "ntf.assistant": "助理已回覆 — 開啟啟動器",
+  "chat.upImg": "正在傳送圖片…",
+  "chat.upAudio": "正在傳送音訊…",
 };

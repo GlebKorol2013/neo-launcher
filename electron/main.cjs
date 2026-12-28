@@ -1,5 +1,6 @@
 'use strict';
 const { app, BrowserWindow, ipcMain, shell, dialog, Menu, Tray, nativeImage, protocol, net, screen, Notification } = require('electron');
+const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 const path = require('path');
 const fs = require('fs');
@@ -92,7 +93,7 @@ if (!gotLock) {
 }
 
 /* Защита всех окон: без <webview>, без новых окон, без переходов на чужие страницы, без лишних разрешений */
-const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write', 'fullscreen']);
+const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write', 'fullscreen', 'media']);
 app.on('web-contents-created', (_e, wc) => {
   wc.on('will-attach-webview', (ev) => ev.preventDefault());
   wc.setWindowOpenHandler(({ url }) => {
@@ -128,6 +129,20 @@ let win = null;
 let tray = null;
 /** фоновый режим: крестик сворачивает окно в трей, приложение продолжает работать */
 let bgMode = true;
+/** активные процессы (установки, загрузки, помощник, игра): по ним крестик решает — в трей или настоящий выход */
+const busyOps = new Map();
+const busyAcquire = (id) => busyOps.set(id, (busyOps.get(id) || 0) + 1);
+const busyRelease = (id) => {
+  const n = (busyOps.get(id) || 0) - 1;
+  if (n > 0) busyOps.set(id, n);
+  else busyOps.delete(id);
+};
+const busyRun = (id, fn) => {
+  busyAcquire(id);
+  return Promise.resolve()
+    .then(fn)
+    .finally(() => busyRelease(id));
+};
 /** настоящий выход (трей → «Выйти», Cmd+Q): окно закрывается по-настоящему */
 let quitting = false;
 let cachedLocale = 'auto';
@@ -284,10 +299,11 @@ function createWindow() {
   win.on('closed', () => {
     win = null;
   });
-  // фоновый режим: крестик прячет окно — помощник отвечает, установки и загрузки продолжаются.
+  // фоновый режим: крестик прячет окно в трей, только пока что-то работает (установки, помощник, игра).
+  // Если ничего не происходит — окно закрывается по-настоящему и лаунчер завершается.
   // Без трея прятать нельзя: не останется ни окна, ни способа вернуть/закрыть приложение
   win.on('close', (e) => {
-    if (quitting || !bgMode || !tray) return;
+    if (quitting || !bgMode || !tray || busyOps.size === 0) return;
     e.preventDefault();
     win.hide();
   });
@@ -361,7 +377,7 @@ function registerIpc() {
   handle('update:notes', (q) => Updater.notes({ from: String((q && q.from) || APP_VERSION), to: APP_VERSION, same: !!(q && q.same) }));
   handle('update:install', async () => {
     if (await Game.isRunning()) throw U.err('upd.gameRunning');
-    return Updater.install((p) => emit('update:progress', p));
+    return busyRun('update', () => Updater.install((p) => emit('update:progress', p)));
   });
 
   handle('catalog:all', (force) => catalog.all(!!force, (name, data) => emit('catalog:part', { name, data })));
@@ -455,6 +471,7 @@ function registerIpc() {
     };
     emit('install:progress', { key, state: 'queued', percent: 0, text: U.msg('p.queued') });
     const run = async () => {
+      busyAcquire(key);
       try {
         const conf = await store.getConfig();
         const id = await worker(progress, conf);
@@ -465,6 +482,7 @@ function registerIpc() {
         throw e;
       } finally {
         activeInstalls.delete(key);
+        busyRelease(key);
       }
     };
     const job = installChain.then(run, run);
@@ -546,7 +564,8 @@ function registerIpc() {
     return { id, blocked };
   });
 
-  handle('game:launch', async ({ versionId, accountId, join }) => {
+  handle('game:launch', ({ versionId, accountId, join }) => busyRun('game', () => launchGame({ versionId, accountId, join })));
+  const launchGame = async ({ versionId, accountId, join }) => {
     await checkInstalled(versionId);
     const conf = await store.getConfig();
     await store.setConfig({ selectedAccount: accountId, selectedVersion: versionId });
@@ -560,6 +579,8 @@ function registerIpc() {
       if (ch === 'game:log') Assistant.pushLog(payload && payload.line);
       if (ch === 'game:state') {
         Assistant.noteState(payload);
+        if (payload.state === 'running') busyAcquire('game');
+        if (payload.state === 'idle' || payload.state === 'crashed') busyRelease('game');
         if (payload.state === 'running' || payload.state === 'idle' || payload.state === 'crashed') {
           (async () => {
             if (payload.state === 'running') {
@@ -580,12 +601,12 @@ function registerIpc() {
         }
       }
     });
-  });
+  };
   handle('game:kill', () => Game.kill());
 
   // ИИ-помощник: запрос к нейросети (сервер Neo Launcher или свой ключ) и данные лаунчера для неё
   handle('assistant:status', () => Assistant.status());
-  handle('assistant:chat', (req) => Assistant.chat(req || {}, (ev) => emit('assistant:live', ev)));
+  handle('assistant:chat', (req) => busyRun('assistant', () => Assistant.chat(req || {}, (ev) => emit('assistant:live', ev))));
   handle('assistant:abort', (id) => Assistant.abort(id));
   handle('assistant:quota', () => Assistant.quota());
   handle('assistant:logs', (q) => Assistant.logs(q || {}));
@@ -672,17 +693,17 @@ function registerIpc() {
   handle('mods:project', (q) => mods.project({ ...q, kind: 'mod' }));
   handle('shaders:project', (q) => mods.project({ ...q, kind: 'shader' }));
   handle('shaders:search', (q) => mods.searchShaders(q));
-  handle('shaders:install', (q) => mods.installShader(q, throttle((p) => emit('shaders:progress', p), (p) => p.stage !== 'download')));
+  handle('shaders:install', (q) => busyRun('shaders', () => mods.installShader(q, throttle((p) => emit('shaders:progress', p), (p) => p.stage !== 'download'))));
   handle('shaders:list', (versionId) => mods.listShaders(versionId));
   handle('shaders:remove', (q) => mods.removeShader(q));
-  handle('mods:install', (q) => mods.install(q, throttle((f) => emit('mods:progress', { projectId: q && q.projectId, percent: f }), (f) => f >= 1)));
+  handle('mods:install', (q) => busyRun('mods', () => mods.install(q, throttle((f) => emit('mods:progress', { projectId: q && q.projectId, percent: f }), (f) => f >= 1))));
   handle('mods:list', (versionId) => mods.listInstalled(versionId));
   handle('mods:remove', (q) => mods.remove(q));
   handle('mods:toggle', (q) => mods.toggle(q));
   /* «Поделиться сборкой»: список модов с Modrinth (без файлов) → код в Ленте, файл .mrpack, другу, в пост */
   handle('share:export', async (versionId) => {
     await checkInstalled(versionId);
-    return Share.exportPack(versionId, throttle((f) => emit('share:progress', { percent: f }), (f) => f >= 1));
+    return busyRun('share', () => Share.exportPack(versionId, throttle((f) => emit('share:progress', { percent: f }), (f) => f >= 1)));
   });
   handle('share:preview', (pack) => Share.preview(pack));
   handle('share:install', async (pack) => {
@@ -722,8 +743,9 @@ function registerIpc() {
 
   /* ---------- чат с друзьями ---------- */
   handle('chat:get', (q) => Feed.call({ op: 'chat_get', user: String((q && q.user) || ''), before: Number(q && q.before) | 0 }));
-  handle('chat:send', (q) =>
-    Feed.call({
+  // отправка сообщения: при сетевом сбое тихо повторяем — сервер склеивает повторы по cid (дублей нет)
+  handle('chat:send', async (q) => {
+    const body = {
       op: 'chat_send',
       user: String((q && q.user) || ''),
       kind: String((q && q.kind) || ''),
@@ -731,7 +753,17 @@ function registerIpc() {
       mid: String((q && q.mid) || ''),
       name: String((q && q.name) || '').slice(0, 100),
       dur: Number(q && q.dur) | 0,
-    }));
+      cid: crypto.randomUUID(),
+    };
+    for (let t = 0; ; t++) {
+      try {
+        return await Feed.call(body);
+      } catch (e) {
+        if (t >= 2 || !U.isNetworkError(e) && !U.isTimeout(e) && e.i18nKey !== 'err.timeout') throw e;
+        await U.sleep(900 * (t + 1));
+      }
+    }
+  });
   handle('chat:uploadMedia', (q) => Feed.uploadMedia(q || {}));
   handle('chat:media', (q) => Feed.fetchMedia(q || {}));
   handle('chat:typing', (q) => Feed.call({ op: 'chat_typing', user: String((q && q.user) || '') }));
@@ -743,14 +775,14 @@ function registerIpc() {
     q = q && typeof q === 'object' ? q : {};
     const versionId = String(q.versionId || '');
     if (q.fix && (q.fix.kind === 'installMods' || q.fix.kind === 'disableMods')) await checkInstalled(versionId);
-    return CrashFix.applyFix(versionId, q.fix, throttle((f) => emit('crash:fixProgress', { versionId, percent: f }), (f) => f >= 1));
+    return busyRun('crashfix', () => CrashFix.applyFix(versionId, q.fix, throttle((f) => emit('crash:fixProgress', { versionId, percent: f }), (f) => f >= 1)));
   });
   handle('mods:check', async (versionId) => {
     await checkInstalled(versionId);
     return CrashFix.checkPack(versionId);
   });
   handle('mods:checkUpdates', (versionId) => mods.checkUpdates(String(versionId || '')));
-  handle('mods:update', (q) => mods.updateMods(q || {}, throttle((f) => emit('mods:updateProgress', { versionId: q && q.versionId, percent: f }), (f) => f >= 1)));
+  handle('mods:update', (q) => busyRun('modsUpdate', () => mods.updateMods(q || {}, throttle((f) => emit('mods:updateProgress', { versionId: q && q.versionId, percent: f }), (f) => f >= 1))));
   handle('news:list', (force) => News.list(!!force));
   handle('news:patchNotes', (p) => News.patchNotes(p));
   handle('feed:call', (b) => Feed.call(b));
@@ -811,12 +843,18 @@ app.whenReady().then(async () => {
       return '';
     }
   };
-  protocol.handle('neo-media', (req) => {
+  protocol.handle('neo-media', async (req) => {
     const u = new URL(req.url);
     const name = safeDecode(u.pathname.slice(1));
     const file = u.hostname === 'banner' ? Meta.bannerPath(name) : u.hostname === 'icon' ? Meta.iconPath(name) : null;
     if (!file) return new Response('not found', { status: 404 });
-    return net.fetch(pathToFileURL(file).toString(), { headers: req.headers });
+    // без кэширования: заменённую иконку/баннер окно показывает сразу, а не старым из памяти
+    try {
+      const r = await net.fetch(pathToFileURL(file).toString(), { headers: req.headers });
+      return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('content-type') || 'application/octet-stream', 'Cache-Control': 'no-store' } });
+    } catch {
+      return new Response('not found', { status: 404 });
+    }
   });
   NetDiag.checkTransport().catch(() => {});
   registerIpc();

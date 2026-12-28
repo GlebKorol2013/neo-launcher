@@ -1333,4 +1333,6 @@ export const fr: Record<Key, string> = {
   "set.bg": "Fonctionner en arrière-plan",
   "set.bgHint": "Fermer la fenêtre réduit le launcher dans la zone de notification : l'assistant répond, les installations et téléchargements continuent. Pour quitter : clic droit sur l'icône → Quitter.",
   "ntf.assistant": "L'assistant a répondu — ouvrez le launcher",
+  "chat.upImg": "Envoi de l'image…",
+  "chat.upAudio": "Envoi de l'audio…",
 };

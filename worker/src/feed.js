@@ -155,6 +155,12 @@ export class Feed {
       } catch {
         /* колонка уже есть */
       }
+    // с 2.2.0 клиент сам выбирает размер куска (6 КБ) — большие тела в России до Cloudflare часто не доезжают
+    try {
+      x('ALTER TABLE uploads ADD COLUMN partsize INTEGER NOT NULL DEFAULT 12288');
+    } catch {
+      /* колонка уже есть */
+    }
     // наказания по IP-хэшу (новая копия лаунчера с того же IP тоже под ними)
     x('CREATE TABLE IF NOT EXISTS ipsanc (ip TEXT NOT NULL, kind TEXT NOT NULL, until INTEGER NOT NULL, reason TEXT NOT NULL DEFAULT \'\', PRIMARY KEY (ip, kind))');
     if (!this.sql.exec("SELECT v FROM meta WHERE k = 'sanc_v1'").toArray().length) {
@@ -686,14 +692,17 @@ export class Feed {
         const n = need();
         if (n) return n;
         const size = Number(b.size) | 0;
-        const parts = Math.ceil(size / PART);
+        // размер куска выбирает клиент (4096…12288, по умолчанию 12288): чем меньше кусок,
+        // тем надёжнее он доезжает до Cloudflare из России — соединения обрываются на больших телах
+        const ps = Math.min(PART, Math.max(4096, Number(b.partSize) | 0)) || PART;
+        const parts = Math.ceil(size / ps);
         // b.voice — аудио для чата (голосовое или файл): до 4 МБ, без размеров и без проверки магии JPEG/PNG
         const max = b.voice ? MAX_VOICE : MAX_IMG;
         if (size < 100 || size > max) return { error: 'img_size' };
         if (!this.act(me, b.voice ? 'msgup' : 'upload', admin)) return { error: 'limit' };
         const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
-        this.sql.exec('INSERT INTO uploads (id, owner, ts, size, parts, w, h) VALUES (?, ?, ?, ?, ?, ?, ?)', id, me, Date.now(), size, parts, b.voice ? 0 : Math.min(4096, Number(b.w) | 0), b.voice ? 0 : Math.min(4096, Number(b.h) | 0));
-        return { upload: id, part: PART, parts };
+        this.sql.exec('INSERT INTO uploads (id, owner, ts, size, parts, w, h, partsize) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', id, me, Date.now(), size, parts, b.voice ? 0 : Math.min(4096, Number(b.w) | 0), b.voice ? 0 : Math.min(4096, Number(b.h) | 0), ps);
+        return { upload: id, part: ps, parts };
       }
       case 'part': {
         const up = this.one('SELECT * FROM uploads WHERE id = ? AND owner = ? AND used = 0', str(b.upload), me);
@@ -705,7 +714,7 @@ export class Feed {
         } catch {
           return { error: 'bad_upload' };
         }
-        if (bytes.length > PART || (idx < up.parts - 1 && bytes.length !== PART)) return { error: 'bad_upload' };
+        if (bytes.length > PART || (idx < up.parts - 1 && bytes.length !== (up.partsize || PART))) return { error: 'bad_upload' };
         if (idx === 0 && up.w > 0 && up.h > 0 && !(bytes[0] === 0xff && bytes[1] === 0xd8) && !(bytes[0] === 0x89 && bytes[1] === 0x50)) return { error: 'img_type' };
         this.sql.exec('INSERT OR REPLACE INTO imgs (id, idx, data) VALUES (?, ?, ?)', up.id, idx, bytes.buffer);
         return { ok: true };
@@ -919,6 +928,9 @@ export class Feed {
         // сообщение: текст, картинка (mid загрузки с размерами), голосовое или аудиофайл
         const n = need();
         if (n) return n;
+        // повтор отправки после сетевого сбоя: тот же cid возвращает то же сообщение — дубли исключены
+        const cid = str(b.cid).replace(/[^a-z0-9-]/gi, '').slice(0, 64);
+        if (cid && this.msgCid && this.msgCid.get(me + '|' + cid)) return this.msgCid.get(me + '|' + cid);
         const who = str(b.user);
         if (!this.one('SELECT 1 AS x FROM friends WHERE a = ? AND b = ?', me, who)) return { error: 'not_friend' };
         if (!this.chatOk(me)) return { error: 'rate' };
@@ -954,7 +966,13 @@ export class Feed {
         this.chatPrune(me, who);
         // получателю — уведомление в Telegram (группа «friends», её можно выключить)
         this.tgSend(who, 'friends', 'msg', { name: meUser.name, text: kind === 'text' ? clip(body.replace(/\s+/g, ' '), 80) : kind === 'img' ? 'IMG' : 'VOICE' });
-        return { msg: this.msgView(row, me) };
+        const view = { msg: this.msgView(row, me) };
+        if (cid) {
+          if (!this.msgCid) this.msgCid = new Map();
+          if (this.msgCid.size > 4000) this.msgCid.clear();
+          this.msgCid.set(me + '|' + cid, view);
+        }
+        return view;
       }
       case 'chat_typing': {
         // «печатает…» — просто отметка в памяти, без записи в базу

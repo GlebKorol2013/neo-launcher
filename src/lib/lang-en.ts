@@ -1332,6 +1332,8 @@ export const en = {
   "set.bg": "Keep working in background",
   "set.bgHint": "Closing the window hides the launcher to the tray: the assistant keeps answering, installs and downloads continue. To quit fully, right-click the tray icon → Quit.",
   "ntf.assistant": "The assistant replied — open the launcher",
+  "chat.upImg": "Sending image…",
+  "chat.upAudio": "Sending audio…",
 } as const;
 
 export type Key = keyof typeof en;
