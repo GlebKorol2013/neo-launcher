@@ -754,8 +754,10 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
                   </div>
                 </>
               )}
-              <div className="relative">
-                <div className={cn('max-w-[85%] border-2 border-[#0f1012]', m.kind === 'img' ? 'max-w-[280px] p-1' : 'px-2.5 py-1.5', m.mine ? 'bg-[#1f3d33]' : 'bg-[#2f3033]')}>
+              <div className="relative max-w-[85%]">
+                {/* лимит ширины — на обёртке: пузырь не должен сжиматься под содержимое,
+                    иначе короткое «Лол + эмодзи» не влезает в ширину самого себя и эмодзи падает на вторую строку */}
+                <div className={cn('border-2 border-[#0f1012]', m.kind === 'img' ? 'max-w-[280px] p-1' : 'max-w-full px-2.5 py-1.5', m.mine ? 'bg-[#1f3d33]' : 'bg-[#2f3033]')}>
                   {m.kind === 'text' && (
                     <div className="selectable whitespace-pre-wrap break-words text-[13px] text-slate-100">
                       <EmojiText text={m.text || ''} />
@@ -786,11 +788,13 @@ export function ChatPanel({ friend, onBack }: { friend: { id: string; name: stri
                   <button
                     key={g.e}
                     data-chat-react-chip={m.id + ':' + g.e}
+                    title={t('chat.react')}
                     onClick={() => void react(m, g.e)}
-                    className={cn('no-drag flex items-center gap-1 border-2 px-1', g.mine ? 'border-[#34f0b0]/70 bg-[#1f3d33]' : 'border-[#0f1012] bg-[#191a1c]')}
+                    // плашка реакции intentionally не цвета пузыря сообщения — иначе сливается и выглядит «эмодзи под текстом»
+                    className={cn('no-drag flex items-center gap-1 border-2 px-1 py-0.5', g.mine ? 'border-[#34f0b0]/70 bg-[#0d2521]' : 'border-[#0f1012] bg-[#191a1c]')}
                   >
-                    <img src={REACT_EMOJI[g.e] || REACT_EMOJI.smile} alt="" width={32} height={32} style={{ imageRendering: 'pixelated' }} draggable={false} />
-                    <span className="font-pixel text-[9.5px] text-slate-300">{g.n}</span>
+                    <img src={REACT_EMOJI[g.e] || REACT_EMOJI.smile} alt="" width={16} height={16} style={{ imageRendering: 'pixelated' }} draggable={false} />
+                    <span className="font-pixel text-[10px] text-slate-200">{g.n}</span>
                   </button>
                 ))}
                 <span className="font-pixel text-[9.5px] text-slate-500">{clock(m.ts, lang)}</span>

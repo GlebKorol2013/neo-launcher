@@ -1335,4 +1335,5 @@ export const ar: Record<Key, string> = {
   "ntf.assistant": "رد المساعد — افتح المشغّل",
   "chat.upImg": "جارٍ إرسال الصورة…",
   "chat.upAudio": "جارٍ إرسال الصوت…",
+  "feed.emoji": "رموز تعبيرية",
 };

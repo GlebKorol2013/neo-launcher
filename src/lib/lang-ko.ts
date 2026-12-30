@@ -1335,4 +1335,5 @@ export const ko: Record<Key, string> = {
   "ntf.assistant": "어시스턴트가 답했습니다 — 런처를 여세요",
   "chat.upImg": "이미지 전송 중…",
   "chat.upAudio": "오디오 전송 중…",
+  "feed.emoji": "이모지",
 };

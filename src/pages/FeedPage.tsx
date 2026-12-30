@@ -10,6 +10,7 @@ import { Face, useAccountSkin } from '../components/SkinViewer';
 import { cn } from '../utils/cn';
 import { BadgesModal, BanScreen, canPunish, FOREVER, MuteBar, NoticesModal, RemoveModal, SanctionModal, UserBadges, useUntil } from '../components/FeedAdmin';
 import { PackCardView, PackInstallModal } from '../components/ShareModals';
+import { REACT_EMOJI, UserIcon } from '../components/usericons';
 
 /* ---------- Лента: посты, статьи, лайки, комментарии, подписки (как в JustLauncher) ---------- */
 
@@ -142,19 +143,34 @@ async function shrinkImage(file: File): Promise<{ dataUrl: string; w: number; h:
 /** текст поста: #хештеги кликабельны */
 function RichText({ text, onTag }: { text: string; onTag: (t: string) => void }) {
   const parts: ReactNode[] = [];
-  const re = /(^|[^\p{L}\p{N}_#])#([\p{L}\p{N}_]{2,30})/gu;
+  // хэштеги (#тема) и эмодзи-токены (:smile:) в одном проходе
+  const re = /(^|[^\p{L}\p{N}_#])#([\p{L}\p{N}_]{2,30})|:[a-z]+:/gu;
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
-    const at = m.index + m[1].length;
-    if (at > last) parts.push(text.slice(last, at));
-    const tag = m[2];
-    parts.push(
-      <button key={at} onClick={() => onTag(tag.toLowerCase())} className="no-drag text-neo-cyan hover:underline">
-        #{tag}
-      </button>,
-    );
-    last = at + tag.length + 1;
+    if (m[2] !== undefined) {
+      const at = m.index + m[1].length;
+      if (at > last) parts.push(text.slice(last, at));
+      const tag = m[2];
+      parts.push(
+        <button key={'t' + at} onClick={() => onTag(tag.toLowerCase())} className="no-drag text-neo-cyan hover:underline">
+          #{tag}
+        </button>,
+      );
+      last = at + tag.length + 1;
+    } else {
+      // эмодзи: токен «:имя:» → картинка пака; неизвестное имя остаётся текстом
+      if (m.index > last) parts.push(text.slice(last, m.index));
+      const png = REACT_EMOJI[m[0].slice(1, -1)];
+      parts.push(
+        png ? (
+          <img key={'e' + m.index} src={png} alt={m[0]} width={20} height={20} className="mx-0.5" style={{ imageRendering: 'pixelated', display: 'inline-block', verticalAlign: '-5px' }} draggable={false} />
+        ) : (
+          m[0]
+        ),
+      );
+      last = m.index + m[0].length;
+    }
   }
   if (last < text.length) parts.push(text.slice(last));
   return <>{parts}</>;
@@ -407,8 +423,10 @@ function Composer({ me, myHead, onPosted, onJoined }: { me: FeedUser | null; myH
   const [nick, setNick] = useState('');
   const [phase, setPhase] = useState('');
   const [up, setUp] = useState({ done: 0, total: 0 });
+  const [emo, setEmo] = useState(false);
   const pubSeq = useRef(0);
   const cancelPub = useRef<((e?: Error) => void) | null>(null);
+  const taRef = useRef<HTMLTextAreaElement | null>(null);
   useEffect(
     () => () => {
       cancelPub.current?.();
@@ -420,6 +438,21 @@ function Composer({ me, myHead, onPosted, onJoined }: { me: FeedUser | null; myH
     return api.feed.onUploadProgress((p) => setUp({ done: Number(p?.done) || 0, total: Number(p?.total) || 0 }));
   }, [busy]);
   const fileRef = useRef<HTMLInputElement>(null);
+  /** эмодзи в пост/статью: токен «:имя:» на место курсора (в конце — вплотную к тексту, как в чате) */
+  const insertEmoji = (name: string) => {
+    const token = `:${name}:`;
+    const el = taRef.current;
+    const start = el && el.selectionStart !== null ? el.selectionStart : text.length;
+    const end = el && el.selectionEnd !== null ? el.selectionEnd : text.length;
+    const atEnd = start >= text.length && end >= text.length;
+    const next = atEnd ? text.replace(/\s+$/, '') + token : text.slice(0, start) + token + text.slice(end);
+    const pos = atEnd ? next.length : start + token.length;
+    setText(next);
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(pos, pos);
+    });
+  };
   const accountName = app.account?.name || '';
   const attachPack = async () => {
     const code = packCode.trim().replace(/[^A-Z0-9]/g, '');
@@ -532,7 +565,7 @@ function Composer({ me, myHead, onPosted, onJoined }: { me: FeedUser | null; myH
         <div className="min-w-0 flex-1 space-y-2">
           {article && <input value={title} maxLength={100} onChange={(e) => setTitle(e.target.value)} placeholder={t('feed.titlePh')} className={cn(field, 'h-9 font-bold')} />}
           {open ? (
-            <textarea autoFocus value={text} maxLength={article ? 8000 : 2000} onChange={(e) => setText(e.target.value)} placeholder={t('feed.whatsNew')} rows={article ? 7 : 3} className={cn(field, 'resize-y py-2 leading-relaxed')} />
+            <textarea ref={taRef} autoFocus value={text} maxLength={article ? 8000 : 2000} onChange={(e) => setText(e.target.value)} placeholder={t('feed.whatsNew')} rows={article ? 7 : 3} className={cn(field, 'resize-y py-2 leading-relaxed')} />
           ) : (
             <input onFocus={() => setFocus(true)} placeholder={t('feed.whatsNew')} className={cn(field, 'h-9')} />
           )}
@@ -580,6 +613,23 @@ function Composer({ me, myHead, onPosted, onJoined }: { me: FeedUser | null; myH
               <button onClick={() => fileRef.current?.click()} className="no-drag flex h-8 items-center gap-1.5 border-2 border-[#404246] bg-[#2f3033] px-2.5 text-[12px] text-slate-200 hover:border-neo-accent/60">
                 <PixelIcon name="image" className="h-3.5 w-3.5" /> {t('feed.addImage')}
               </button>
+              <div className="relative">
+                <button onClick={() => setEmo(!emo)} className={cn('no-drag flex h-8 items-center gap-1.5 border-2 px-2.5 text-[12px]', emo ? 'border-neo-accent/60 text-neo-accent' : 'border-[#404246] bg-[#2f3033] text-slate-200 hover:border-neo-accent/60')} data-feed-emoji-btn>
+                  <UserIcon name="smile" size={14} /> {t('feed.emoji')}
+                </button>
+                {emo && (
+                  <>
+                    <div className="fixed inset-0 z-30" onClick={() => setEmo(false)} />
+                    <div className="absolute bottom-10 left-0 z-40 grid max-h-[200px] w-[312px] grid-cols-8 gap-0.5 overflow-y-auto border-2 border-[#0f1012] bg-[#191a1c] p-1.5 shadow-[0_6px_16px_rgba(0,0,0,0.55)]" data-feed-emoji-panel>
+                      {Object.entries(REACT_EMOJI).map(([name, png]) => (
+                        <button key={name} type="button" title={name} onClick={() => insertEmoji(name)} className="no-drag p-0.5 transition hover:scale-110 hover:bg-white/10">
+                          <img src={png} alt="" width={32} height={32} style={{ imageRendering: 'pixelated' }} draggable={false} />
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
               <button onClick={() => setPackField((v) => !v)} className={cn('no-drag flex h-8 items-center gap-1.5 border-2 px-2.5 text-[12px]', packField || pack ? 'border-neo-accent/60 text-neo-accent' : 'border-[#404246] bg-[#2f3033] text-slate-200 hover:border-neo-accent/60')}>
                 <PixelIcon name="cube" className="h-3.5 w-3.5" /> {t('share.attach')}
               </button>

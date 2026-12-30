@@ -1335,4 +1335,5 @@ export const tr: Record<Key, string> = {
   "ntf.assistant": "Asistan yanıtladı — başlatıcıyı aç",
   "chat.upImg": "Görsel gönderiliyor…",
   "chat.upAudio": "Ses gönderiliyor…",
+  "feed.emoji": "Emojiler",
 };

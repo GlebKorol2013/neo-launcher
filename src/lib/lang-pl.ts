@@ -1335,4 +1335,5 @@ export const pl: Record<Key, string> = {
   "ntf.assistant": "Asystent odpowiedział — otwórz launchera",
   "chat.upImg": "Wysyłanie obrazka…",
   "chat.upAudio": "Wysyłanie audio…",
+  "feed.emoji": "Emotki",
 };

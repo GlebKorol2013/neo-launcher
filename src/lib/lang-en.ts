@@ -1334,6 +1334,7 @@ export const en = {
   "ntf.assistant": "The assistant replied — open the launcher",
   "chat.upImg": "Sending image…",
   "chat.upAudio": "Sending audio…",
+  "feed.emoji": "Emoji",
 } as const;
 
 export type Key = keyof typeof en;

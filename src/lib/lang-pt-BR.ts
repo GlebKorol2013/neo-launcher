@@ -1335,4 +1335,5 @@ export const ptBR: Record<Key, string> = {
   "ntf.assistant": "O assistente respondeu — abra o launcher",
   "chat.upImg": "Enviando imagem…",
   "chat.upAudio": "Enviando áudio…",
+  "feed.emoji": "Emojis",
 };

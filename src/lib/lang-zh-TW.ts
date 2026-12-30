@@ -1335,4 +1335,5 @@ export const zhTW: Record<Key, string> = {
   "ntf.assistant": "助理已回覆 — 開啟啟動器",
   "chat.upImg": "正在傳送圖片…",
   "chat.upAudio": "正在傳送音訊…",
+  "feed.emoji": "表情符號",
 };

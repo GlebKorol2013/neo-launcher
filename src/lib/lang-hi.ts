@@ -1335,4 +1335,5 @@ export const hi: Record<Key, string> = {
   "ntf.assistant": "सहायक ने जवाब दिया — लॉन्चर खोलें",
   "chat.upImg": "तस्वीर भेजी जा रही है…",
   "chat.upAudio": "ऑडियो भेजा जा रहा है…",
+  "feed.emoji": "इमोजी",
 };

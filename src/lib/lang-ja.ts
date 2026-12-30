@@ -1335,4 +1335,5 @@ export const ja: Record<Key, string> = {
   "ntf.assistant": "アシスタントが回答しました — ランチャーを開いてください",
   "chat.upImg": "画像を送信中…",
   "chat.upAudio": "音声を送信中…",
+  "feed.emoji": "絵文字",
 };

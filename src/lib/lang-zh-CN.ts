@@ -1335,4 +1335,5 @@ export const zhCN: Record<Key, string> = {
   "ntf.assistant": "助手已回复 — 打开启动器",
   "chat.upImg": "正在发送图片…",
   "chat.upAudio": "正在发送音频…",
+  "feed.emoji": "表情",
 };

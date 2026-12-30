@@ -1335,4 +1335,5 @@ export const uk: Record<Key, string> = {
   "ntf.assistant": "Помічник відповів — відкрийте лаунчер",
   "chat.upImg": "Надсилаємо зображення…",
   "chat.upAudio": "Надсилаємо аудіо…",
+  "feed.emoji": "Емодзі",
 };
