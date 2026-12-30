@@ -563,7 +563,16 @@ async function readJson(p, fallback) {
 
 async function writeJson(p, data) {
   await fs.promises.mkdir(path.dirname(p), { recursive: true });
-  await fs.promises.writeFile(p, JSON.stringify(data, null, 2));
+  // атомарная запись: сначала во временный файл, потом переименование. Прямая запись при
+  // принудительном завершении (установщик делает taskkill) оставляла бы файл обрезанным,
+  // и настройки/аккаунты «пропадали» после обновления
+  const tmp = `${p}.tmp`;
+  try {
+    await fs.promises.writeFile(tmp, JSON.stringify(data, null, 2));
+    await fs.promises.rename(tmp, p);
+  } catch {
+    await fs.promises.writeFile(p, JSON.stringify(data, null, 2)).catch(() => {});
+  }
 }
 
 /** Сравнение версий вида 1.20.1 / 47.2.0 */

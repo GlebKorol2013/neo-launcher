@@ -298,29 +298,46 @@ const DEAD_TOKEN = new Set(['invalid_grant', 'interaction_required', 'consent_re
  * step(text) — сообщения о ходе проверки для экрана запуска.
  */
 async function ensureFresh(id, step = () => {}, { force = false } = {}) {
-  const acc = await store.getRaw(id);
+  // всегда читаем с диска, мимо кэша в памяти: другой экземпляр лаунчера мог уже ротировать
+  // refresh-токен, а повтор старого Microsoft считает повторным использованием и отзывает всю сессию
+  const acc = await store.getRawFresh(id);
   if (!acc) throw U.err('err.acc.notFound');
   if (acc.type !== 'microsoft') return acc;
   if (!force && acc.mcToken && acc.mcExpires > Date.now() + 30000) return acc;
   if (!acc.refreshToken) throw U.err('err.ms.expired');
   const c = cfg(acc.clientId);
   step(U.msg('p.auth.refresh'));
-  let tok;
-  try {
-    tok = await postForm(c.token, { client_id: c.clientId, refresh_token: acc.refreshToken, grant_type: 'refresh_token', scope: c.scope, redirect_uri: c.redirect });
-  } catch (e) {
-    if (DEAD_TOKEN.has(e.oauthError)) {
-      await store.updateMicrosoft(id, { refreshToken: '' });
-      throw U.err('err.ms.refreshDead', { reason: e.message }, e);
+  let tok = null;
+  let deadErr = null;
+  let used = acc.refreshToken;
+  for (let attempt = 0; attempt < 2 && !tok; attempt++) {
+    if (attempt > 0) {
+      // первая попытка умерла «мёртвой» ошибкой: возможно, другой экземпляр уже ротировал токен —
+      // пробуем ровно тот, что сейчас на диске; если это тот же мёртвый — сессия действительно кончилась
+      const disk = await store.getRawFresh(id);
+      const rt = disk?.refreshToken || '';
+      if (!rt || rt === used) break;
+      used = rt;
     }
-    // сеть/таймаут/временная ошибка сервера — токен сохраняем, можно повторить позже
-    throw U.err('err.ms.refreshFailed', { reason: e.message }, e);
+    try {
+      tok = await postForm(c.token, { client_id: c.clientId, refresh_token: used, grant_type: 'refresh_token', scope: c.scope, redirect_uri: c.redirect });
+    } catch (e) {
+      if (!DEAD_TOKEN.has(e.oauthError)) {
+        // сеть/таймаут/временная ошибка сервера — токен сохраняем, можно повторить позже
+        throw U.err('err.ms.refreshFailed', { reason: e.message }, e);
+      }
+      deadErr = e;
+    }
   }
-  // refresh-токен одноразовый: сохраняем новый сразу, чтобы не потерять его при сбое на следующих шагах
-  const newRefresh = tok.refresh_token || acc.refreshToken;
-  await store.updateMicrosoft(id, { refreshToken: newRefresh });
+  if (!tok) {
+    await store.updateMicrosoft(id, { refreshToken: '' }, used);
+    throw U.err('err.ms.refreshDead', { reason: deadErr?.message || 'invalid_grant' }, deadErr);
+  }
+  // refresh-токен одноразовый: сохраняем новый сразу, чтобы не потерять его при сбое на следующих шагах;
+  // rtUsed защищает от отката: пока мы обновлялись, другой экземпляр мог записать более новый токен — его не трогаем
+  await store.updateMicrosoft(id, { refreshToken: tok.refresh_token || used }, used);
   const x = await xboxChain(tok.access_token, c, step);
-  const upd = { mcToken: x.mcToken, mcExpires: x.mcExpires, refreshToken: newRefresh };
+  const upd = { mcToken: x.mcToken, mcExpires: x.mcExpires, refreshToken: tok.refresh_token || used };
   step(U.msg('p.auth.profile'));
   try {
     const p = await fetchProfile(x.mcToken);
@@ -329,7 +346,7 @@ async function ensureFresh(id, step = () => {}, { force = false } = {}) {
     if (e.i18nKey === 'err.mc.noJava') throw e;
     /* профиль не критичен */
   }
-  await store.updateMicrosoft(id, upd);
+  await store.updateMicrosoft(id, upd, used);
   return store.getRaw(id);
 }
 

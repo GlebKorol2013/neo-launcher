@@ -176,11 +176,27 @@ async function getRaw(id) {
   return { ...a, mcToken: dec(a.mcToken), refreshToken: dec(a.refreshToken) };
 }
 
-async function updateMicrosoft(id, patch) {
-  const list = await load();
+/** свежий аккаунт с диска, мимо кэша в памяти: другой экземпляр лаунчера мог уже сменить токены
+    (все копии — установленная, portable, из исходников — работают с одним файлом аккаунтов) */
+async function getRawFresh(id) {
+  const list = await U.readJson(P.accounts(), []);
+  accounts = list;
+  const a = list.find((x) => x.id === id);
+  if (!a) return null;
+  return { ...a, mcToken: dec(a.mcToken), refreshToken: dec(a.refreshToken) };
+}
+
+async function updateMicrosoft(id, patch, rtUsed = null) {
+  // патчим свежие данные с диска: в памяти другого экземпляра мог остаться старый токен,
+  // и запись по нему откатила бы ротацию, сделанную другим экземпляром
+  const list = await U.readJson(P.accounts(), []);
+  accounts = list;
   const a = list.find((x) => x.id === id);
   if (!a) return;
+  // rtUsed — refresh-токен, с которым работали: если на диске уже другой (кто-то ротировал раньше нас), его не трогаем
+  const rtNewer = rtUsed !== null && dec(a.refreshToken) !== rtUsed;
   for (const [k, v] of Object.entries(patch)) {
+    if (k === 'refreshToken' && rtNewer) continue;
     a[k] = k === 'mcToken' || k === 'refreshToken' ? enc(v) : v;
   }
   await save();
@@ -216,6 +232,6 @@ async function removeAccount(id) {
 }
 
 module.exports = {
-  getConfig, setConfig, listAccounts, addOffline, renameOffline, addMicrosoft, getRaw, updateMicrosoft,
+  getConfig, setConfig, listAccounts, addOffline, renameOffline, addMicrosoft, getRaw, getRawFresh, updateMicrosoft,
   patchAccount, removeAccount, offlineUuid, enc, dec,
 };
